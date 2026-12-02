@@ -488,19 +488,25 @@ def _build_editable_page(page, img, items, target, filter_name, jpeg_q):
 def build_pdf(pages, page_size="a4", quality_index=0, progress=None, editable=False):
     """pages: dizionari con image/corners/filter. Ritorna i byte del PDF (None se annullato).
 
+    Il testo della foto si scrive nascosto, così il PDF si può cercare.
     editable: riconosce il testo e lo riscrive come testo PDF vero (modificabile), togliendolo dall'immagine."""
     _, side, jpeg_q = QUALITIES[quality_index]
     processed = [None] * len(pages)
     texts = [None] * len(pages)
-    if editable:
-        from tkpdf import ocr
+    from tkpdf import ocr, ricerca
+    if editable or ocr.available():
         for i, pg in enumerate(pages):
             if progress and not progress(i, "Preparo"):
                 return None
             processed[i] = process(pg["image"], pg["corners"], pg["filter"], side)
         if progress and not progress(len(pages) - 1, "Riconosco il testo di"):
             return None
-        texts = ocr.recognize(processed)
+        try:
+            texts = ocr.recognize(processed)
+        except Exception:
+            if editable:
+                raise
+            texts = [None] * len(pages)  # il PDF si crea lo stesso, solo che non si può cercare
     doc = fitz.open()
     try:
         for i, pg in enumerate(pages):
@@ -508,7 +514,7 @@ def build_pdf(pages, page_size="a4", quality_index=0, progress=None, editable=Fa
                 return None
             img = processed[i] if processed[i] is not None else process(pg["image"], pg["corners"], pg["filter"], side)
             items = []
-            if texts[i]:
+            if editable and texts[i]:
                 img, items = make_editable(img, texts[i])
                 if pg["filter"] == "bw":
                     img = img.convertToFormat(QImage.Format.Format_Mono, Qt.ImageConversionFlag.ThresholdDither)
@@ -528,6 +534,8 @@ def build_pdf(pages, page_size="a4", quality_index=0, progress=None, editable=Fa
                 _build_editable_page(page, img, items, target, pg["filter"], jpeg_q)
             else:
                 page.insert_image(target, stream=encode(img, pg["filter"], jpeg_q))
+                if texts[i]:  # parole nascoste: si vede la foto ma si può cercare
+                    ricerca.scrivi_strato(page, texts[i], iw, ih, target)
         return doc.tobytes(garbage=3, deflate=True)
     finally:
         doc.close()

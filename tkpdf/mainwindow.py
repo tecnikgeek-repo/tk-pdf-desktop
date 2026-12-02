@@ -11,11 +11,11 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFrame, QHBoxLayout,
-    QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPushButton,
+    QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressDialog, QPushButton,
     QScrollArea, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
 )
 
-from tkpdf import APP_TITLE, AUTHOR, VERSION
+from tkpdf import APP_TITLE, AUTHOR, VERSION, ocr, ricerca
 from tkpdf.dialogs import (
     OPEN_FILTER, STAMPS, ColorButton, CompressDialog, MergeDialog, PasswordDialog,
     SignatureDialog, SplitDialog, StampDialog, saved_signatures,
@@ -23,6 +23,7 @@ from tkpdf.dialogs import (
 from tkpdf.document import PasswordRequired, PdfDocument
 from tkpdf.filesave import ReadOnlyError, SaveError, free_name, protection_help
 from tkpdf.icon import app_icon
+from tkpdf.ricerca_ui import CercaFileDialog
 from tkpdf.scan import ScanDialog
 from tkpdf.thumbs import ThumbPanel
 from tkpdf.tk_licenza_qt import dentro_lo_schermo, testata_compatta
@@ -313,6 +314,7 @@ class MainWindow(QMainWindow):
             None,
             self.btn_thumbs,
             self._tbtn("🔍 Cerca", "Cerca nel documento (Ctrl+F)", slot=self.show_search),
+            self._tbtn("🗂️ Cerca nei file", "Cerca un file o una parola in tutti i PDF (Ctrl+Shift+F)", slot=self.search_files),
             self._tbtn("📋 Copia testo", "Copia il testo selezionato (Ctrl+C)", slot=self.view.copy_selection),
         ]
         self.tools_stack.addWidget(self._tool_row(view_row))
@@ -458,6 +460,12 @@ class MainWindow(QMainWindow):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             btns.addWidget(b)
         c.addLayout(btns)
+        find_b = QPushButton("🔍  Cerca un file o una parola nei PDF")
+        find_b.setMinimumHeight(42)
+        find_b.setToolTip("Cerca nei nomi dei file e nelle parole scritte dentro, anche nelle scansioni (Ctrl+Shift+F)")
+        find_b.setCursor(Qt.CursorShape.PointingHandCursor)
+        find_b.clicked.connect(self.search_files)
+        c.addWidget(find_b)
         c.addSpacing(10)
         self.recent_title = QLabel("FILE RECENTI")
         self.recent_title.setStyleSheet("color:#64748b; font-size:11px; font-weight:700;")
@@ -523,6 +531,11 @@ class MainWindow(QMainWindow):
             b.setFixedWidth(40)
             s.addWidget(b)
         s.addWidget(self.search_count)
+        self.search_ocr = QPushButton("🔤 Leggi le scritte delle foto")
+        self.search_ocr.setToolTip("Ci sono pagine fotografate: legge le scritte, così si possono cercare")
+        self.search_ocr.clicked.connect(self.make_searchable)
+        self.search_ocr.hide()
+        s.addWidget(self.search_ocr)
         s.addStretch(1)
         s.addWidget(close_b)
         self.search_bar.hide()
@@ -546,6 +559,7 @@ class MainWindow(QMainWindow):
         act(["Ctrl+P"], self.print_doc)
         act(["Ctrl+W"], self.close_document)
         act(["Ctrl+F"], self.show_search)
+        act(["Ctrl+Shift+F"], self.search_files)
         act(["F3"], lambda: self._search_step(1))
         act(["Shift+F3"], lambda: self._search_step(-1))
         act(["Ctrl++", "Ctrl+="], lambda: self.pdf.is_open and self.view.set_zoom(self.view.zoom * 1.2))
@@ -697,6 +711,7 @@ class MainWindow(QMainWindow):
             sub = m.addMenu("🕘 Recenti")
             for path in recent:
                 sub.addAction(os.path.basename(path), lambda p=path: self.open_path(p)).setToolTip(path)
+        m.addAction("🔍 Cerca nei file…\tCtrl+Shift+F", self.search_files)
         m.addAction("🔗 Unisci PDF o immagini…", self.merge_dialog)
         m.addAction("📷 Da foto a PDF…", self.photo_to_pdf)
         m.addSeparator()
@@ -1148,8 +1163,65 @@ class MainWindow(QMainWindow):
         if not self.pdf.is_open:
             return
         self.search_bar.show()
+        self.search_ocr.setVisible(bool(self._photo_pages()))
         self.search_edit.setFocus()
         self.search_edit.selectAll()
+
+    def _photo_pages(self):
+        """Pagine senza testo, che il riconoscimento può rendere cercabili."""
+        if not self.pdf.is_open or not ocr.available():
+            return []
+        return [i for i in range(self.pdf.page_count) if ricerca.pagina_senza_testo(self.pdf.doc[i])]
+
+    def make_searchable(self):
+        pages = self._photo_pages()
+        if not pages:
+            self.search_ocr.hide()
+            return
+        progress = QProgressDialog("Leggo le scritte…", "Annulla", 0, len(pages), self)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
+        progress.setMinimumDuration(0)
+        found = {}
+        try:
+            for n, pno in enumerate(pages):
+                progress.setValue(n)
+                progress.setLabelText(f"Leggo la pagina {pno + 1} di {self.pdf.page_count}…")
+                QApplication.processEvents()
+                if progress.wasCanceled():
+                    return
+                img = ricerca.immagine_pagina(self.pdf.doc[pno])
+                lines = ocr.recognize([img])[0]
+                if lines:
+                    found[pno] = (lines, img.width(), img.height())
+            if found:
+                with self.pdf.edit(pages=list(found)):
+                    for pno, (lines, w, h) in found.items():
+                        ricerca.scrivi_strato(self.pdf.doc[pno], lines, w, h)
+        except Exception as exc:
+            QMessageBox.critical(self, APP_TITLE, frase_errore("Lettura delle scritte non riuscita.", exc))
+            return
+        finally:
+            progress.close()
+        self.search_ocr.hide()
+        if not found:
+            self.show_message("Nelle pagine fotografate non ho trovato scritte")
+            return
+        self.show_message("🔍 Ora puoi cercare le parole · ricordati di salvare")
+        self._run_search()
+
+    def search_files(self):
+        dlg = CercaFileDialog(self, self.settings, self._recent())
+        if not dlg.exec() or not dlg.scelto:
+            return
+        path, pno, testo = dlg.scelto
+        self.open_path(path)
+        if not self.pdf.is_open or os.path.normcase(self.pdf.path or "") != os.path.normcase(path) or pno < 0:
+            return
+        self.view.go_to_page(min(pno, self.pdf.page_count - 1))
+        self.show_search()
+        self.search_edit.setText(testo)
+        self._search_timer.stop()
+        self._run_search()
 
     def hide_search(self):
         self.search_bar.hide()

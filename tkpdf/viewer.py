@@ -225,6 +225,10 @@ class PdfView(QGraphicsView):
                     continue
                 for line in block["lines"]:
                     text = "".join(s["text"] for s in line["spans"])
+                    # parole nascoste delle scansioni (alpha 0): si cercano e si copiano, ma non si modificano,
+                    # perché la scritta che si vede è nella foto
+                    if self.tool == Tool.EDIT_TEXT and all(s.get("alpha", 255) == 0 for s in line["spans"]):
+                        continue
                     if text.strip():
                         lines.append(dict(bbox=fitz.Rect(line["bbox"]), dir=line["dir"], spans=line["spans"], text=text))
             self._lines[pno] = lines
@@ -802,6 +806,8 @@ class PdfView(QGraphicsView):
             self.pending_image = None
         if tool != Tool.STAMP:
             self.pending_stamp = None
+        if (tool == Tool.EDIT_TEXT) != (self.tool == Tool.EDIT_TEXT):
+            self._lines.clear()  # in modifica le parole nascoste non contano
         self.tool = tool
         self.drag = None
         self.hover_line = None
