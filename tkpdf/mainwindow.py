@@ -1222,6 +1222,24 @@ class MainWindow(QMainWindow):
         self.search_edit.setText(testo)
         self._search_timer.stop()
         self._run_search()
+        self._highlight_photo(min(pno, self.pdf.page_count - 1), testo)
+
+    def _highlight_photo(self, pno, testo):
+        """Vecchia scansione senza testo: si leggono le scritte della pagina e si evidenziano, il file non cambia."""
+        page = self.pdf.doc[pno]
+        if not testo or not ocr.available() or not ricerca.pagina_senza_testo(page):
+            return
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            hits = ricerca.riquadri_foto(page, testo)
+        except Exception:
+            return  # la pagina è comunque quella giusta
+        finally:
+            QApplication.restoreOverrideCursor()
+        if hits:
+            self.view.search_hits[pno] = hits
+            self.view.search_current = (pno, len(hits) - 1) if len(hits) == 1 else None
+            self._search_step(1)
 
     def hide_search(self):
         self.search_bar.hide()

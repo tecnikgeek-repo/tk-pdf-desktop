@@ -109,6 +109,29 @@ def scrivi_strato(page, righe, img_w, img_h, target=None):
                              rotate=page.rotation, render_mode=3)
 
 
+def riquadri_foto(page, testo):
+    """Dove sta il testo in una pagina fotografata (coordinate del PDF), senza cambiare il documento."""
+    s = schema(testo)
+    if s is None:
+        return []
+    img = immagine_pagina(page)
+    kx, ky = page.rect.width / img.width(), page.rect.height / img.height()
+    parti, riquadri = "", []  # testo di tutta la pagina + (inizio, fine, riquadro) di ogni parola
+    for riga in ocr.recognize([img])[0]:
+        for parola, r in riga:
+            riquadri.append((len(parti), len(parti) + len(parola),
+                             fitz.Rect(r.left() * kx, r.top() * ky, r.right() * kx, r.bottom() * ky), len(parola)))
+            parti += parola + " "
+    trovati = []
+    for m in s.finditer(parti):
+        for a, b, r, n in riquadri:
+            da, al = max(a, m.start()), min(b, m.end())
+            if da < al:  # solo il pezzo della parola che è stato cercato
+                pezzo = fitz.Rect(r.x0 + r.width * (da - a) / n, r.y0, r.x0 + r.width * (al - a) / n, r.y1)
+                trovati.append(pezzo * page.derotation_matrix)
+    return trovati
+
+
 # ---------------------------------------------------------------- elenco dei file
 def _solo_online(path):
     """File di OneDrive/Dropbox non ancora scaricati: aprirli li scaricherebbe tutti."""

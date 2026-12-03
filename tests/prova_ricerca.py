@@ -101,6 +101,18 @@ assert w.search_ocr.isVisibleTo(w)
 w.search_edit.setText(parola)
 w.make_searchable()
 assert w.view.search_hits and not w.search_ocr.isVisibleTo(w) and w.pdf.dirty
+# aperta da «Cerca nei file»: la parola si evidenzia anche se nella foto non c'è testo, e il file non cambia
+w._undo()
+w.hide_search()
+w.show_search()
+w.search_edit.setText(parola)
+w._search_timer.stop()
+w._run_search()
+assert not w.view.search_hits
+w._highlight_photo(0, parola)
+print("evidenziata:", w.view.search_hits, w.search_count.text())
+assert len(w.view.search_hits[0]) == 1 and w.search_count.text() == "1 di 1" and not w.pdf.dirty
+w.make_searchable()
 w.view.set_tool(MW.Tool.EDIT_TEXT)
 assert not w.view.text_lines(0), "le parole nascoste non si modificano"
 w._undo()

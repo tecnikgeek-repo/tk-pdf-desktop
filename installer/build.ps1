@@ -134,6 +134,10 @@ $cmdText = Get-Content "$PSScriptRoot\Installa tk-pdf.cmd" -Raw
 [IO.File]::WriteAllText("$installDir\Installa tk-pdf.cmd", ($cmdText -replace "`r?`n", "`r`n"), [Text.Encoding]::ASCII)
 $readme = Get-Content "$PSScriptRoot\Leggimi-zip.txt" -Raw -Encoding UTF8
 [IO.File]::WriteAllText("$installDir\Leggimi.txt", ($readme -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding($true)))
+# guida in PDF accanto a "Installa tk-pdf.cmd" (libreria comune dei software TK, serve Chrome)
+$guida = Join-Path $installDir 'Come installare tk-pdf.pdf'
+& "$pyHome\python.exe" -I "$env:USERPROFILE\Dropbox\CLAUDE\tk-software\librerie\guida_installa.py" tk-pdf $guida tk '#e11d48' | Out-Null
+if (-not (Test-Path $guida)) { throw 'Guida PDF non creata' }
 $installZip = Join-Path $dist "tk-pdf-$version-installa.zip"
 & "$pyHome\python.exe" -c $zipCode $installRoot $installZip
 if ($LASTEXITCODE -ne 0) { throw 'Creazione ZIP di installazione fallita' }
