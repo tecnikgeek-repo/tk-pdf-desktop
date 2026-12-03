@@ -15,10 +15,10 @@ Set-Location $root
 # con -File PowerShell unisce più valori in una stringa: le novità si separano con |
 $noteList = @($Notes -split '\|' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $version = (Select-String -Path 'tkpdf\__init__.py' -Pattern 'VERSION = "(.+)"').Matches[0].Groups[1].Value
-$sshConfig = 'C:\Users\TecnikGeek\Dropbox\CLAUDE\fleet\ssh-config'
+$sshConfig = "$env:USERPROFILE\Dropbox\CLAUDE\fleet\ssh-config"
 $remoteDir = 'public_html/updates/tk-pdf'
 $baseUrl = 'https://pietrodefilippis.it/updates/tk-pdf'
-$dropbox = 'C:\Users\TecnikGeek\Dropbox\CLAUDE\tk-software\tk-pdf'
+$dropbox = "$env:USERPROFILE\Dropbox\CLAUDE\tk-software\tk-pdf"
 Write-Host "== Pubblicazione tk-pdf $version"
 
 # --- sicurezza: la versione non deve essere già pubblicata
@@ -118,7 +118,7 @@ $json = $manifest | ConvertTo-Json -Depth 5
 $manifestFile = Join-Path $env:TEMP 'tk-pdf.json'
 [IO.File]::WriteAllText($manifestFile, $json, (New-Object Text.UTF8Encoding($false)))
 # --- firma del manifest: tk-pdf installa un aggiornamento solo se la firma è valida (slug = nome del manifest)
-& python -I "C:\Users\TecnikGeek\Dropbox\CLAUDE\tk-software\librerie\firma_aggiornamenti.py" firma --slug tk-pdf $manifestFile
+& python -I "$env:USERPROFILE\Dropbox\CLAUDE\tk-software\librerie\firma_aggiornamenti.py" firma --slug tk-pdf $manifestFile
 if ($LASTEXITCODE -ne 0) { throw 'Firma del manifest non riuscita: niente pubblicazione' }
 
 # --- upload: prima i file, per ultimo il manifest (così nessuno scarica file mancanti)
