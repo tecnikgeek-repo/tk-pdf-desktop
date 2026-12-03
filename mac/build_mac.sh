@@ -75,6 +75,7 @@ echo "== dmg"
 STAGE="$(mktemp -d)"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applicazioni"
+cp "mac/Come installare tk-pdf.pdf" "$STAGE/"  # guida con i passi, da librerie/guida_installa.py ... mac
 cp mac/LEGGIMI.txt "$STAGE/Leggimi - primo avvio.txt"
 DMG="dist/tk-pdf-$VERSION-mac-$ARCH.dmg"
 # i runner macOS a volte danno «Resource busy»: si riprova qualche volta
