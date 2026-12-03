@@ -123,7 +123,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Firma del manifest non riuscita: niente pubbli
 
 # --- upload: prima i file, per ultimo il manifest (così nessuno scarica file mancanti)
 Write-Host "   caricamento sul server…"
-ssh -F $sshConfig pietrodefilippis "mkdir -p ~/$remoteDir/old"
+ssh -n -F $sshConfig pietrodefilippis "mkdir -p ~/$remoteDir/old"
 foreach ($a in $assets) {
     scp -q -F $sshConfig $a.file "pietrodefilippis:~/$remoteDir/"
     if ($LASTEXITCODE -ne 0) { throw "Upload fallito: $($a.file)" }
@@ -135,7 +135,7 @@ $remote = @'
 cd ~/__DIR__ && rm -f old/* && for f in tk-pdf-*; do keep=0; for k in __NAMES__; do [ "$f" = "$k" ] && keep=1; done; [ $keep = 1 ] || mv -f "$f" old/; done && mv -f ~/public_html/updates/tk-pdf.json.new ~/public_html/updates/tk-pdf.json && ls -la ~/__DIR__ ~/__DIR__/old
 '@
 $remote = $remote.Replace('__DIR__', $remoteDir).Replace('__NAMES__', $names).Trim()
-ssh -F $sshConfig pietrodefilippis $remote
+ssh -n -F $sshConfig pietrodefilippis $remote
 if ($LASTEXITCODE -ne 0) { throw 'Attivazione del manifest sul server fallita' }
 
 # --- verifica pubblica
