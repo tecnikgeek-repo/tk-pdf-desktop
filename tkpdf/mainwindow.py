@@ -754,7 +754,7 @@ class MainWindow(QMainWindow):
             su_aggiornamenti=lambda: self.updates.check(manual=True),
             caselle=[(font, "Solo quando riscrivi un testo con un carattere che manca nel PDF. Google riceve "
                             "l'indirizzo IP e il nome del font; senza, si usa un font simile.")],
-            pulsanti=[("C'è anche per Android", lambda: QDesktopServices.openUrl(QUrl(AUTHOR_URL + "/app/")))],
+            altrove=("C'è anche per Android e iPhone", "https://pietrodefilippis.it/app/"),
             parent=self).exec()
 
     def _recent(self):

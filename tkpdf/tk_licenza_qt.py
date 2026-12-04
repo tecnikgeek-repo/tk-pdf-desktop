@@ -1064,7 +1064,8 @@ class InformazioniDialog(_Centrata, QDialog):
         InformazioniDialog(lic, "tk-pdf", VERSION, "Lettore ed editor PDF", logo, "#e11d48",
                            dati=[("I tuoi dati", cartella)], url_sorgente=URL_SORGENTE,
                            cartella_licenze=..., su_aggiornamenti=fn, su_icona_desktop=fn_o_None,
-                           caselle=[(QCheckBox, "spiegazione")], pulsanti=[("Testo", fn)], parent=win).exec()
+                           caselle=[(QCheckBox, "spiegazione")], pulsanti=[("Testo", fn)], parent=win,
+                           altrove=("C'è anche per Android e iPhone", "https://pietrodefilippis.it/app/")).exec()
 
     `su_aggiornamenti` si chiama DOPO la chiusura della finestra. Un pulsante di `pulsanti` può restituire un
     testo nuovo per sé (es. «Pulsanti con testo: SÌ»).
@@ -1074,7 +1075,7 @@ class InformazioniDialog(_Centrata, QDialog):
 
     def __init__(self, lic, nome_app, versione, descrizione, logo, accento, dati=(), url_sorgente="",
                  cartella_licenze="", su_aggiornamenti=None, su_icona_desktop=None, caselle=(), pulsanti=(),
-                 parent=None):
+                 parent=None, altrove=None):
         super().__init__(parent)
         self.lic = lic
         self._dopo = None
@@ -1216,6 +1217,11 @@ class InformazioniDialog(_Centrata, QDialog):
             caffe.setFixedHeight(self.ALTEZZA_PULSANTE)
             riga.addWidget(caffe, 1)
         lay.addLayout(riga)
+        if altrove:
+            # «C'è anche per …»: come nelle app per telefono, sotto il caffè. altrove = (testo, indirizzo)
+            alt = self._pulsante(altrove[0], "tkInfoChiaro")
+            alt.clicked.connect(lambda _=False, u=altrove[1]: QDesktopServices.openUrl(QUrl(u)))
+            lay.addWidget(alt)
         riga2 = QHBoxLayout()
         riga2.setSpacing(8)
         if su_icona_desktop is not None:
