@@ -76,10 +76,10 @@ Password con cifratura AES-256, compressione in un file nuovo, foto di documenti
 
 ## 📱 Anche sul telefono
 
-**tk-pdf** c'è anche per Android, gratis e libera come questo programma:
+**tk-pdf** c'è anche per Android e iPhone, gratis e libera come questo programma. Codice sorgente:
 [tk-pdf-app](https://github.com/tecnikgeek-repo/tk-pdf-app).
 
-<a href="https://github.com/tecnikgeek-repo/tk-pdf-app"><img alt="tk-pdf per Android" src="https://img.shields.io/badge/%F0%9F%93%B1%20%20tk--pdf-per%20Android-e11d48?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="https://play.google.com/store/apps/details?id=it.pietrodefilippis.tkpdf"><img alt="Scarica da Google Play" src="https://img.shields.io/badge/Google%20Play-scarica%20gratis-01875f?style=for-the-badge&logo=googleplay&logoColor=white"></a> &nbsp; <a href="https://apps.apple.com/it/app/id6829887886"><img alt="Scarica da App Store" src="https://img.shields.io/badge/App%20Store-scarica%20gratis-0d96f6?style=for-the-badge&logo=appstore&logoColor=white"></a>
 
 ## 🔒 I tuoi dati
 
@@ -97,7 +97,7 @@ pubblicati dall'autore.
 
 ## 📥 Installazione
 
-- **Windows 10 / 11** — scarica l'installer `.exe` e avvialo. Non servono i permessi di amministratore.
+- **Windows 10 / 11** — scarica lo ZIP, estrailo e fai doppio clic su **«Installa tk-pdf.cmd»**: si installa per te soltanto e si aggiunge al menu Start. Niente setup.exe: così il *Controllo intelligente delle app* di Windows 11 non ha nulla da bloccare.
 - **macOS** (Intel o Apple Silicon) — apri il `.dmg` e trascina l'app in *Applicazioni*. Al primo avvio: clic destro sull'app → *Apri*.
 - **Linux** (Ubuntu 22.04 o più recente, 64 bit) — scarica il file `.AppImage`, rendilo avviabile (*Proprietà → Esegui come programma*) e aprilo: si aggiunge da solo al menu delle applicazioni.
 
