@@ -1,6 +1,7 @@
 # -*- mode: python -*-
 # PyInstaller: crea la cartella «dist/tk-pdf» per Linux, poi build_linux.sh la mette nell'AppImage (insieme alla
 # cartella di Tesseract preparata da linux/prepara_tesseract.sh). Uso: pyinstaller --noconfirm --clean linux/tk-pdf-linux.spec
+import glob
 import os
 import re
 import shutil
@@ -12,7 +13,7 @@ with open(os.path.join(ROOT, "tkpdf", "__init__.py"), encoding="utf-8") as fh:
     VERSION = re.search(r'VERSION = "(.+)"', fh.read()).group(1)
 
 # licenze (finiscono in _internal/licenze): AGPL di tk-pdf, elenco dei componenti, testi generici, file di licenza
-# ORIGINALI dei pacchetti Python inclusi, licenza di Python, Tesseract con le sue librerie, libxcb-cursor
+# ORIGINALI dei pacchetti Python inclusi, licenza di Python, Tesseract con le sue librerie, librerie X11
 LIC = os.path.join(ROOT, "build", "licenze")
 shutil.rmtree(LIC, ignore_errors=True)
 shutil.copytree(os.path.join(ROOT, "licenze"), LIC)
@@ -34,14 +35,11 @@ for cand in (os.path.join(os.path.dirname(os.__file__), "LICENSE.txt"), os.path.
 tess_lic = os.path.join(ROOT, "build", "tesseract", "licenze", "Tesseract-OCR-e-librerie.txt")
 if os.path.isfile(tess_lic):
     shutil.copy(tess_lic, LIC)
-xcb_lic = os.path.join(ROOT, "build", "xcb-cursor", "copyright")
-if os.path.isfile(xcb_lic):
-    shutil.copy(xcb_lic, os.path.join(LIC, "libxcb-cursor-LICENSE.txt"))
+for f in glob.glob(os.path.join(ROOT, "build", "x11", "licenze", "*")):
+    shutil.copy(f, LIC)
 
-extra_bin = []
-xcb_lib = os.path.join(ROOT, "build", "xcb-cursor", "libxcb-cursor.so.0")
-if os.path.isfile(xcb_lib):
-    extra_bin.append((xcb_lib, "."))
+# librerie di Qt per X11 (MIT/X11), messe nel pacchetto da librerie_x11.sh
+extra_bin = [(f, ".") for f in sorted(glob.glob(os.path.join(ROOT, "build", "x11", "lib", "*")))]
 
 a = Analysis(
     [os.path.join(ROOT, "run.py")],

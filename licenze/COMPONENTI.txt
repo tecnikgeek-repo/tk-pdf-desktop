@@ -47,8 +47,10 @@ Solo su Linux
     Il programma e le librerie che usa (Leptonica, libarchive, libjpeg-turbo, libpng, libtiff, libwebp, giflib,
     OpenJPEG, libgomp e le altre) sono presi dai pacchetti di Ubuntu senza modifiche: l'elenco esatto dei file,
     le versioni e i file copyright originali di ogni pacchetto sono in «Tesseract-OCR-e-librerie.txt».
-  libxcb-cursor (serve a Qt sotto X11): licenza MIT/X11 (libxcb-cursor-LICENSE.txt).
-    Sorgente: https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor
+  Librerie di Qt per X11: libxcb-cursor, -icccm, -image, -keysyms,
+    -render-util, -shape, -util, -xkb, libxkbcommon:
+    licenza MIT/X11 (libx*-copyright.txt).
+    Sorgente: https://xcb.freedesktop.org/ e https://xkbcommon.org/
   PyInstaller (programma di avvio del pacchetto): GPL-2.0 con eccezione per i programmi creati.
     Sorgente: https://github.com/pyinstaller/pyinstaller
   AppImage runtime (avvio del file AppImage): licenza MIT. Sorgente: https://github.com/AppImage/type2-runtime
