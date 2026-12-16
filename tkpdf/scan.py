@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from tkpdf.tk_licenza_qt import dentro_lo_schermo
 from tkpdf import APP_TITLE
+from tkpdf.icone import pulsante
 
 PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif")
 PHOTO_FILTER = "Foto (*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.heic *.heif);;Tutti i file (*.*)"
@@ -26,10 +27,10 @@ MAX_SOURCE = 4200      # lato lungo massimo della foto caricata
 PREVIEW_SIDE = 1400    # lato lungo della copia usata a schermo
 
 FILTERS = [
-    ("document", "📄 Documento", "Sfondo bianco e testo nitido, colori mantenuti"),
-    ("gray", "🌓 Scala di grigi", "Come Documento, senza colori"),
-    ("bw", "⬛ Bianco e nero", "Solo testo: file leggerissimo"),
-    ("original", "🖼️ Foto originale", "Nessuna correzione"),
+    ("document", "Documento", "Sfondo bianco e testo nitido, colori mantenuti"),
+    ("gray", "Scala di grigi", "Come Documento, senza colori"),
+    ("bw", "Bianco e nero", "Solo testo: file leggerissimo"),
+    ("original", "Foto originale", "Nessuna correzione"),
 ]
 QUALITIES = [("Alta (300 dpi)", 3508, 88), ("Normale (200 dpi)", 2339, 80), ("Leggera (150 dpi)", 1754, 70)]
 A4 = (595.0, 842.0)
@@ -596,7 +597,7 @@ class CropView(QWidget):
             f.setPointSizeF(f.pointSizeF() * 1.25)
             p.setFont(f)
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
-                       "📷\n\nTrascina qui le foto dei documenti\noppure clicca «Aggiungi foto»")
+                       "Trascina qui le foto dei documenti\noppure clicca «Aggiungi foto»")
             return
         r = self._image_rect()
         p.drawImage(r, self.page["preview"])
@@ -723,10 +724,10 @@ class ScanDialog(QDialog):
         self.list.currentRowChanged.connect(self._select)
         self.list.model().rowsMoved.connect(self._reordered)
         left.addWidget(self.list, 1)
-        add_b = QPushButton("➕ Aggiungi foto")
+        add_b = pulsante(":piu: Aggiungi foto")
         add_b.setObjectName("primary")
         add_b.clicked.connect(self.add_dialog)
-        self.remove_b = QPushButton("🗑️ Rimuovi")
+        self.remove_b = pulsante(":cestino: Rimuovi")
         self.remove_b.clicked.connect(self._remove)
         left.addWidget(add_b)
         left.addWidget(self.remove_b)
@@ -742,11 +743,11 @@ class ScanDialog(QDialog):
         center.addWidget(self.crop, 1)
         tools = QHBoxLayout()
         self.page_tools = []
-        for text, tip, slot in (("🎯 Rileva bordi", "Trova di nuovo il foglio nella foto", self._detect),
-                                ("⛶ Tutta la foto", "Usa la foto intera senza ritagliare", self._full),
-                                ("↺ Ruota", "Ruota a sinistra", lambda: self._rotate(-90)),
-                                ("↻ Ruota", "Ruota a destra", lambda: self._rotate(90))):
-            b = QPushButton(text)
+        for text, tip, slot in ((":rileva: Rileva bordi", "Trova di nuovo il foglio nella foto", self._detect),
+                                (":espandi: Tutta la foto", "Usa la foto intera senza ritagliare", self._full),
+                                (":ruota_sx: Ruota", "Ruota a sinistra", lambda: self._rotate(-90)),
+                                (":ruota_dx: Ruota", "Ruota a destra", lambda: self._rotate(90))):
+            b = pulsante(text)
             b.setToolTip(tip)
             b.clicked.connect(slot)
             tools.addWidget(b)
@@ -789,10 +790,10 @@ class ScanDialog(QDialog):
         side.addWidget(self.page_size)
         side.addWidget(self.quality)
         from tkpdf import ocr
-        self.editable = QCheckBox("✏️ Rendi tutto modificabile")
+        self.editable = QCheckBox("Rendi tutto modificabile")
         self.editable.setToolTip("Le scritte diventano testo vero (le cambi con «Modifica testo»);\n"
                                  "sfondi, riquadri, righe e immagini diventano oggetti che puoi spostare,\n"
-                                 "ridimensionare, ricolorare ed eliminare (strumento «🧩 Oggetti»).")
+                                 "ridimensionare, ricolorare ed eliminare (strumento «Oggetti»).")
         self.editable.setVisible(ocr.available())
         self.editable.setChecked(ocr.available() and (settings is None or
                                                       settings.value("scan/editable", True, type=bool)))
@@ -809,7 +810,7 @@ class ScanDialog(QDialog):
         btns = QHBoxLayout()
         cancel = QPushButton("Annulla")
         cancel.clicked.connect(self.reject)
-        self.create_b = QPushButton("📄 Crea PDF")
+        self.create_b = pulsante(":pagina: Crea PDF", "#ffffff")
         self.create_b.setObjectName("accent")
         self.create_b.setMinimumHeight(38)
         self.create_b.clicked.connect(self.accept)

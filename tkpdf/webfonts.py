@@ -42,7 +42,7 @@ def ask_consent(parent=None):
     box.setWindowTitle("tk-pdf")
     box.setIcon(QMessageBox.Icon.Question)
     box.setText("Scaricare il font da Google Fonts?")
-    box.setInformativeText(CONSENT_TEXT + "\n\nLa scelta viene ricordata: puoi cambiarla in ☰ → Informazioni.")
+    box.setInformativeText(CONSENT_TEXT + "\n\nLa scelta viene ricordata: puoi cambiarla nel menu in alto a destra → Informazioni.")
     yes = box.addButton("Sì, scarica", QMessageBox.ButtonRole.AcceptRole)
     box.addButton("No, usa i font del computer", QMessageBox.ButtonRole.RejectRole)
     box.exec()

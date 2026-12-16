@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from tkpdf.tk_licenza_qt import dentro_lo_schermo
 from tkpdf import APP_TITLE
+from tkpdf.icone import pulsante
 from tkpdf.dialogs import parse_ranges
 
 ORIENT_AUTO, ORIENT_PORTRAIT, ORIENT_LANDSCAPE = 0, 1, 2
@@ -26,10 +27,10 @@ DUPLEX = [
     (QPrinter.DuplexMode.DuplexShortSide, "Fronte/retro (lato corto)"),
 ]
 STATES = {
-    QPrinter.PrinterState.Idle: ("✅ Pronta", "#15803d"),
-    QPrinter.PrinterState.Active: ("🖨️ Sta stampando", "#1d4ed8"),
-    QPrinter.PrinterState.Aborted: ("⚠️ Stampa interrotta", "#b45309"),
-    QPrinter.PrinterState.Error: ("⚠️ Non pronta: controlla che sia accesa e collegata", "#b91c1c"),
+    QPrinter.PrinterState.Idle: ("Pronta", "#15803d"),
+    QPrinter.PrinterState.Active: ("Sta stampando", "#1d4ed8"),
+    QPrinter.PrinterState.Aborted: ("Stampa interrotta", "#b45309"),
+    QPrinter.PrinterState.Error: ("Non pronta: controlla che sia accesa e collegata", "#b91c1c"),
 }
 
 
@@ -161,7 +162,7 @@ class PrintDialog(QDialog):
         self.state.setWordWrap(True)
         side.addWidget(self.state)
         if sys.platform == "win32":
-            prefs = QPushButton("⚙️ Preferenze della stampante…")
+            prefs = pulsante(":opzioni: Preferenze della stampante…")
             prefs.setToolTip("Qualità, tipo di carta e altre opzioni del driver")
             prefs.clicked.connect(self._printer_prefs)
             side.addWidget(prefs)
@@ -205,7 +206,7 @@ class PrintDialog(QDialog):
         btns = QHBoxLayout()
         cancel = QPushButton("Annulla")
         cancel.clicked.connect(self.reject)
-        self.print_b = QPushButton("🖨️ Stampa")
+        self.print_b = pulsante(":stampa: Stampa")
         self.print_b.setObjectName("accent")
         self.print_b.setMinimumHeight(38)
         self.print_b.setDefault(True)
@@ -259,7 +260,7 @@ class PrintDialog(QDialog):
         info = self._info()
         text, color = STATES.get(info.state(), ("", "#64748b"))
         if not self.printer.count():
-            text, color = "⚠️ Nessuna stampante installata", "#b91c1c"
+            text, color = "Nessuna stampante installata", "#b91c1c"
         self.state.setText(text)
         self.state.setStyleSheet(f"color:{color};")
         self._layout_cache.clear()

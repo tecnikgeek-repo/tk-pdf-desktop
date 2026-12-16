@@ -135,7 +135,8 @@ $remote = @'
 cd ~/__DIR__ && rm -f old/* && for f in tk-pdf-*; do keep=0; for k in __NAMES__; do [ "$f" = "$k" ] && keep=1; done; [ $keep = 1 ] || mv -f "$f" old/; done && mv -f ~/public_html/updates/tk-pdf.json.new ~/public_html/updates/tk-pdf.json && ls -la ~/__DIR__ ~/__DIR__/old
 '@
 $remote = $remote.Replace('__DIR__', $remoteDir).Replace('__NAMES__', $names).Trim()
-ssh -n -F $sshConfig pietrodefilippis $remote
+# niente output dal server: con l'uscita catturata ssh di Windows resta appeso
+ssh -n -F $sshConfig pietrodefilippis "( $remote ) >/dev/null 2>&1"
 if ($LASTEXITCODE -ne 0) { throw 'Attivazione del manifest sul server fallita' }
 
 # --- verifica pubblica

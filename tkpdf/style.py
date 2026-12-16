@@ -10,7 +10,7 @@ NAVY_3 = "#334155"
 ACCENT = "#e11d48"
 ACCENT_D = "#be123c"
 ACCENT_L = "#ffe4e6"
-GRAY_50 = "#f8fafc"
+GRAY_50 = "#f4f5f7"
 GRAY_100 = "#f1f5f9"
 GRAY_200 = "#e2e8f0"
 GRAY_300 = "#cbd5e1"
@@ -47,7 +47,7 @@ QWidget {{ font-family: 'Segoe UI', '.AppleSystemUIFont', 'Helvetica Neue', 'Ubu
 
 /* Barra superiore */
 #tkHeader {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {NAVY}, stop:0.6 {NAVY_2}, stop:1 {NAVY_3});
+    background: {NAVY};
 }}
 #tkHeader QLabel {{ color: white; }}
 #tkHeaderTitle {{ font-size: 13pt; font-weight: 700; }}
@@ -91,6 +91,7 @@ QWidget {{ font-family: 'Segoe UI', '.AppleSystemUIFont', 'Helvetica Neue', 'Ubu
     background: {GRAY_100}; border: 1px solid transparent; border-radius: 6px; padding: 5px 10px; font-weight: 600;
 }}
 #tkTools QToolButton:hover {{ background: {GRAY_200}; }}
+#tkTools QToolButton:disabled {{ color: #94a3b8; }}
 #tkTools QToolButton:checked {{ background: {ACCENT_L}; border: 1px solid {ACCENT}; color: {ACCENT_D}; }}
 #tkTools QToolButton::menu-indicator {{ subcontrol-position: right center; right: 4px; }}
 #tkTools QLabel {{ color: {GRAY_500}; }}
@@ -103,7 +104,7 @@ QWidget {{ font-family: 'Segoe UI', '.AppleSystemUIFont', 'Helvetica Neue', 'Ubu
 
 /* Bottoni generici */
 QPushButton {{
-    background: {GRAY_100}; border: 0; border-radius: 6px; padding: 7px 16px; font-weight: 700; color: {NAVY};
+    background: {GRAY_100}; border: 0; border-radius: 8px; padding: 7px 14px; font-weight: 600; color: {NAVY};
 }}
 QPushButton:hover {{ background: {GRAY_200}; }}
 QPushButton:disabled {{ color: {GRAY_300}; }}
@@ -136,6 +137,7 @@ QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 4px; }}
 
 QMenu {{ background: white; border: 1px solid {GRAY_200}; padding: 4px; }}
 QMenu::item {{ padding: 6px 22px 6px 12px; border-radius: 4px; }}
+QMenu::icon {{ padding-left: 10px; }}
 QMenu::item:selected {{ background: {ACCENT_L}; color: {ACCENT_D}; }}
 QMenu::separator {{ height: 1px; background: {GRAY_200}; margin: 4px 6px; }}
 
@@ -151,7 +153,7 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 
 /* Schermata iniziale */
 #tkWelcome {{ background: {GRAY_50}; }}
-#tkWelcomeCard {{ background: white; border: 1px solid {GRAY_200}; border-radius: 14px; }}
+#tkWelcomeCard {{ background: white; border: 1px solid {GRAY_200}; border-radius: 16px; }}
 #tkWelcomeTitle {{ font-size: 20pt; font-weight: 800; }}
 #tkWelcomeSub {{ color: {GRAY_500}; font-size: 10.5pt; }}
 #tkRecent {{ border: 0; background: transparent; }}

@@ -73,7 +73,7 @@ class UpdateDialog(QDialog):
 
         lay = QVBoxLayout(self)
         lay.setSpacing(10)
-        title = QLabel(f"<div style='font-size:17px;font-weight:800'>⬆️ È disponibile tk-pdf {html.escape(new)}</div>"
+        title = QLabel(f"<div style='font-size:17px;font-weight:800'>È disponibile tk-pdf {html.escape(new)}</div>"
                        f"<div style='color:#64748b'>Stai usando la versione {VERSION}"
                        + (f" · pubblicata il {html.escape(manifest['date'])}" if manifest.get("date") else "")
                        + "</div>")
@@ -204,7 +204,7 @@ class UpdateManager:
         self.thread = CheckThread(parent=self.window)
         self.thread.checked.connect(lambda m, err: self._checked(m, err, manual))
         if manual:
-            self.window.show_message("🔄 Controllo aggiornamenti…")
+            self.window.show_message("Controllo aggiornamenti…")
         self.thread.start()
 
     def _checked(self, manifest, error, manual):
@@ -230,7 +230,7 @@ class UpdateManager:
         if manual or (not skipped and not busy):
             self.show_dialog()
         else:
-            self.window.show_message(f"⬆️ È disponibile tk-pdf {version}: clicca «Aggiorna» in alto")
+            self.window.show_message(f"È disponibile tk-pdf {version}: clicca «Aggiorna» in alto")
 
     def show_dialog(self):
         if self.manifest is None:

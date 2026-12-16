@@ -12,12 +12,13 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication, QColorDialog, QFrame, QGraphicsItem, QGraphicsScene, QGraphicsView, QInputDialog,
-    QLineEdit, QMenu, QMessageBox, QPlainTextEdit,
+    QLineEdit, QMessageBox, QPlainTextEdit,
 )
 
 from tkpdf import APP_TITLE, webfonts
 from tkpdf import objects as tko
 from tkpdf.dialogs import NoteDialog, TextDialog
+from tkpdf.icone import Menu
 from tkpdf.style import ACCENT
 from tkpdf.util import (
     find_original_font, fix_tounicode, font_for, font_renders_text, frect_to_qrect, guess_bold_italic, guess_family,
@@ -712,7 +713,7 @@ class PdfView(QGraphicsView):
         keys = ("X1", "Y1", "X2", "Y2") if o["K"] == "line" else ("X", "Y", "W", "H")
         changes = {k: new[k] for k in keys}
         self._obj_edit(pno, o["Id"], lambda page: tko.update(page, o["Id"], changes),
-                       "↔️ Oggetto spostato" if d["kind"] == "objmove" else "⤡ Oggetto ridimensionato")
+                       "Oggetto spostato" if d["kind"] == "objmove" else "Oggetto ridimensionato")
 
     def object_color(self, which):
         """which: 'fill' o 'stroke'. Il riempimento di una zona di sfondo divisa in più pezzi cambia tutta la zona."""
@@ -736,7 +737,7 @@ class PdfView(QGraphicsView):
         def fn(page):
             for i in ids:
                 tko.update(page, i, changes)
-        self._obj_edit(pno, o["Id"], fn, "🎨 Colore cambiato")
+        self._obj_edit(pno, o["Id"], fn, "Colore cambiato")
 
     def object_stroke_width(self):
         if not self.sel_obj:
@@ -750,7 +751,7 @@ class PdfView(QGraphicsView):
             changes = dict(SW=max(0.1, value))
         else:
             changes = dict(SW=value if value > 0 else None, S=(o.get("S") or [0, 0, 0]) if value > 0 else None)
-        self._obj_edit(pno, o["Id"], lambda page: tko.update(page, o["Id"], changes), "📏 Spessore aggiornato")
+        self._obj_edit(pno, o["Id"], lambda page: tko.update(page, o["Id"], changes), "Spessore aggiornato")
 
     def object_no_fill(self):
         if self.sel_obj:
@@ -764,12 +765,12 @@ class PdfView(QGraphicsView):
         if self.sel_obj:
             pno, o = self.sel_obj
             self._obj_edit(pno, o["Id"], lambda page: tko.restack(page, o["Id"], where),
-                           "⬆️ Portato in primo piano" if where == "top" else "⬇️ Portato sullo sfondo")
+                           "Portato in primo piano" if where == "top" else "Portato sullo sfondo")
 
     def object_duplicate(self):
         if self.sel_obj:
             pno, o = self.sel_obj
-            self._obj_edit(pno, o["Id"], lambda page: tko.duplicate(page, o["Id"]), "📑 Oggetto duplicato")
+            self._obj_edit(pno, o["Id"], lambda page: tko.duplicate(page, o["Id"]), "Oggetto duplicato")
 
     def object_delete(self):
         if not self.sel_obj:
@@ -778,25 +779,25 @@ class PdfView(QGraphicsView):
         with self.pdf.edit(pages=[pno]):
             tko.delete(self.pdf.doc[pno], o["Id"])
         self.sel_obj = None
-        self.message.emit("🗑️ Oggetto eliminato · Ctrl+Z per annullare")
+        self.message.emit("Oggetto eliminato · Ctrl+Z per annullare")
 
     def object_menu(self, menu):
         pno, o = self.sel_obj
         kind = {"rect": "Riquadro / sfondo", "line": "Riga", "img": "Immagine"}[o["K"]]
-        title = menu.addAction(f"🧩 {kind}")
+        title = menu.addAction(f":oggetti: {kind}")
         title.setEnabled(False)
         if o["K"] == "rect":
-            menu.addAction("🎨 Colore di riempimento…", lambda: self.object_color("fill"))
+            menu.addAction(":colore: Colore di riempimento…", lambda: self.object_color("fill"))
             if o.get("F"):
                 menu.addAction("Nessun riempimento", self.object_no_fill)
         if o["K"] in ("rect", "line"):
-            menu.addAction("🖌️ Colore del bordo…" if o["K"] == "rect" else "🎨 Colore della riga…",
+            menu.addAction(":colore: Colore del bordo…" if o["K"] == "rect" else ":colore: Colore della riga…",
                            lambda: self.object_color("stroke"))
-            menu.addAction("📏 Spessore…", self.object_stroke_width)
-        menu.addAction("⬆️ Porta in primo piano", lambda: self.object_restack("top"))
-        menu.addAction("⬇️ Porta sullo sfondo", lambda: self.object_restack("bottom"))
-        menu.addAction("📑 Duplica", self.object_duplicate)
-        menu.addAction("🗑️ Elimina", self.object_delete)
+            menu.addAction(":spessore: Spessore…", self.object_stroke_width)
+        menu.addAction(":su: Porta in primo piano", lambda: self.object_restack("top"))
+        menu.addAction(":giu: Porta sullo sfondo", lambda: self.object_restack("bottom"))
+        menu.addAction(":copia: Duplica", self.object_duplicate)
+        menu.addAction(":cestino: Elimina", self.object_delete)
         menu.addSeparator()
 
     # ================================================================ strumenti
@@ -966,7 +967,7 @@ class PdfView(QGraphicsView):
         text = self.selected_text()
         if text:
             QApplication.clipboard().setText(text)
-            self.message.emit("📋 Testo copiato negli appunti")
+            self.message.emit("Testo copiato negli appunti")
 
     def select_all_page(self, pno=None):
         if not self.pages:
@@ -1259,7 +1260,7 @@ class PdfView(QGraphicsView):
             annot = fn(s["lines"])
             annot.set_colors(stroke=qcolor_to_rgb(self.markup_color[tool]))
             annot.update()
-        self.message.emit({Tool.HIGHLIGHT: "🖍️ Testo evidenziato", Tool.UNDERLINE: "Testo sottolineato",
+        self.message.emit({Tool.HIGHLIGHT: "Testo evidenziato", Tool.UNDERLINE: "Testo sottolineato",
                            Tool.STRIKE: "Testo barrato"}[tool])
 
     def _finish_move(self, d):
@@ -1352,7 +1353,7 @@ class PdfView(QGraphicsView):
                 pg.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS,
                                     graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
                                     text=fitz.PDF_REDACT_TEXT_REMOVE)
-            self.message.emit("🩹 Area cancellata (Ctrl+Z per annullare)")
+            self.message.emit("Area cancellata (Ctrl+Z per annullare)")
             return
         with self.pdf.edit(pages=[pno]):
             pg = self.pdf.doc[pno]
@@ -1483,7 +1484,7 @@ class PdfView(QGraphicsView):
                 self.pdf.fonts_inserted = True
         detail = {"google": " con lo stesso font scaricato da Google Fonts",
                   "simile": " (font originale non disponibile: usato un font simile)"}.get(used, "")
-        self.message.emit("✏️ Testo modificato" + detail)
+        self.message.emit("Testo modificato" + detail)
 
     def _pick_font(self, page, span, text):
         """Font per riscrivere il testo di uno span: ('originale'|'google'|'simile', buffer o None).
@@ -1569,7 +1570,7 @@ class PdfView(QGraphicsView):
                                color=int_to_rgb(span["color"]), rotate=rotate)
                 fix_tounicode(self.pdf.doc, pg, fontname)
             self.pdf.fonts_inserted = True
-        self.message.emit("↔️ Riga spostata · Ctrl+Z per annullare"
+        self.message.emit("Riga spostata · Ctrl+Z per annullare"
                           + (" (alcune parti con un font simile)" if "simile" in sources else "")
                           + (" · font da Google Fonts" if "google" in sources else ""))
 
@@ -1581,9 +1582,9 @@ class PdfView(QGraphicsView):
             pg = self.pdf.doc[pno]
             pg.insert_image(ru, stream=data, keep_proportion=True, overlay=True, rotate=pg.rotation)
         if kind == "check":
-            self.message.emit("✔ Spunta inserita · clicca per aggiungerne altre · Esc per finire")
+            self.message.emit("Spunta inserita · clicca per aggiungerne altre · Esc per finire")
             return
-        self.message.emit("✍️ Firma grafica inserita (non è una firma digitale)" if kind == "signature" else "🖼️ Immagine inserita")
+        self.message.emit("Firma grafica inserita (non è una firma digitale)" if kind == "signature" else "Immagine inserita")
         self.set_tool(Tool.SELECT)
 
     def _place_stamp(self, pno, lp):
@@ -1599,7 +1600,7 @@ class PdfView(QGraphicsView):
             # senza border_color il bordo usa il colore del testo
             pg.add_freetext_annot(ru, text, fontsize=STAMP_FONT_SIZE, fontname="Helv", text_color=rgb,
                                   border_width=2.5, align=fitz.TEXT_ALIGN_CENTER, rotate=pg.rotation)
-        self.message.emit("🔖 Timbro applicato")
+        self.message.emit("Timbro applicato")
         self.set_tool(Tool.SELECT)
 
     # ------------------------------------------------------------ annotazioni
@@ -1610,7 +1611,7 @@ class PdfView(QGraphicsView):
         with self.pdf.edit(pages=[a["pno"]]):
             page = self.pdf.doc[a["pno"]]
             page.delete_annot(page.load_annot(a["xref"]))
-        self.message.emit("🗑️ Annotazione eliminata")
+        self.message.emit("Annotazione eliminata")
 
     def edit_annot_text(self, a):
         page = self.page(a["pno"])
@@ -1649,7 +1650,7 @@ class PdfView(QGraphicsView):
             return
         pno = it.pno
         pu = self._unrot(pno, lp)
-        menu = QMenu(self)
+        menu = Menu(self)
         if self.tool == Tool.OBJECTS:
             o = self._obj_at(pno, pu)
             if o:
@@ -1661,21 +1662,21 @@ class PdfView(QGraphicsView):
             self.sel_annot = a
             it.update()
             if a["type"] in TEXT_ANNOTS:
-                menu.addAction("✏️ Modifica testo annotazione", lambda: self.edit_annot_text(a))
-            menu.addAction("🎨 Cambia colore…", lambda: self.recolor_annot(a))
-            menu.addAction("🗑️ Elimina annotazione", self.delete_selected_annot)
+                menu.addAction(":penna: Modifica testo annotazione", lambda: self.edit_annot_text(a))
+            menu.addAction(":colore: Cambia colore…", lambda: self.recolor_annot(a))
+            menu.addAction(":cestino: Elimina annotazione", self.delete_selected_annot)
             menu.addSeparator()
         if self.sel and self.sel["pno"] == pno:
-            menu.addAction("📋 Copia", self.copy_selection)
-            menu.addAction("🖍️ Evidenzia", lambda: self.apply_markup(Tool.HIGHLIGHT))
+            menu.addAction(":copia: Copia", self.copy_selection)
+            menu.addAction(":evidenzia: Evidenzia", lambda: self.apply_markup(Tool.HIGHLIGHT))
             menu.addAction("Sottolinea", lambda: self.apply_markup(Tool.UNDERLINE))
             menu.addAction("Barra", lambda: self.apply_markup(Tool.STRIKE))
             menu.addSeparator()
         line = self._line_at(pno, pu)
         if line:
-            menu.addAction("✏️ Modifica questa riga", lambda: self.edit_line(pno, line))
-        menu.addAction("📝 Aggiungi testo qui", lambda: self.click_action(Tool.ADD_TEXT, pno, lp))
-        menu.addAction("💬 Aggiungi nota qui", lambda: self.click_action(Tool.NOTE, pno, lp))
+            menu.addAction(":penna: Modifica questa riga", lambda: self.edit_line(pno, line))
+        menu.addAction(":testo: Aggiungi testo qui", lambda: self.click_action(Tool.ADD_TEXT, pno, lp))
+        menu.addAction(":nota: Aggiungi nota qui", lambda: self.click_action(Tool.NOTE, pno, lp))
         menu.addSeparator()
         menu.addAction("Seleziona tutto il testo della pagina", lambda: self.select_all_page(pno))
         try:
@@ -1725,7 +1726,7 @@ class PdfView(QGraphicsView):
                 ww.field_value = False if is_on else ww.on_state()
                 ww.update()
         elif ft in (fitz.PDF_WIDGET_TYPE_COMBOBOX, fitz.PDF_WIDGET_TYPE_LISTBOX):
-            menu = QMenu(self)
+            menu = Menu(self)
             for choice in w.choice_values or []:
                 if isinstance(choice, (list, tuple)):
                     value, label = choice[0], choice[1] if len(choice) > 1 else choice[0]
@@ -1738,7 +1739,7 @@ class PdfView(QGraphicsView):
             editable = w.field_flags & fitz.PDF_CH_FIELD_IS_EDIT
             if editable:
                 menu.addSeparator()
-                custom = menu.addAction("✏️ Scrivi un valore…")
+                custom = menu.addAction(":penna: Scrivi un valore…")
                 custom.setData("__custom__")
             chosen = menu.exec(QCursor.pos())
             if chosen is None:
@@ -1758,7 +1759,7 @@ class PdfView(QGraphicsView):
             QMessageBox.information(
                 self, APP_TITLE,
                 "Questo è un campo per la firma digitale.\n\n"
-                "tk-pdf non crea firme digitali: con «✍️ Firma» puoi mettere sopra il campo una firma grafica "
+                "tk-pdf non crea firme digitali: con «Firma» puoi mettere sopra il campo una firma grafica "
                 "(un'immagine), che non è una firma digitale né qualificata e non ha valore dove serve la firma "
                 "digitale. Per quella usa il programma del tuo dispositivo di firma (smart card, firma remota).")
 

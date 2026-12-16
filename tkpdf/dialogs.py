@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from tkpdf import APP_TITLE
+from tkpdf.icone import icona, pulsante
 from tkpdf.util import FAMILY_LABELS, signatures_dir
 
 
@@ -227,7 +228,7 @@ SIGNATURE_NOTICE = ("Questa è una <b>firma grafica</b> (un'immagine sulla pagin
 
 
 def signature_notice():
-    lab = QLabel("ℹ️ " + SIGNATURE_NOTICE)
+    lab = QLabel(SIGNATURE_NOTICE)
     lab.setWordWrap(True)
     lab.setTextFormat(Qt.TextFormat.RichText)
     lab.setStyleSheet("background:#fef3c7; color:#78350f; border:1px solid #fcd34d; border-radius:6px; padding:8px 10px;")
@@ -259,9 +260,9 @@ class SignatureDialog(QDialog):
         self.width_spin.valueChanged.connect(self._set_width)
         row.addWidget(self.width_spin)
         row.addStretch(1)
-        load = QPushButton("🖼️ Carica immagine…")
+        load = pulsante(":immagine: Carica immagine…")
         load.clicked.connect(self._load)
-        clear = QPushButton("🧽 Cancella")
+        clear = pulsante(":gomma: Cancella")
         clear.clicked.connect(self.pad.clear)
         row.addWidget(load)
         row.addWidget(clear)
@@ -358,9 +359,9 @@ class MergeDialog(QDialog):
         self.list.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection)
         body.addWidget(self.list, 1)
         side = QVBoxLayout()
-        for text, slot in (("➕ Aggiungi…", self._add), ("⬆️ Su", lambda: self._move(-1)),
-                           ("⬇️ Giù", lambda: self._move(1)), ("🗑️ Rimuovi", self._remove)):
-            b = QPushButton(text)
+        for text, slot in ((":piu: Aggiungi…", self._add), (":su: Su", lambda: self._move(-1)),
+                           (":giu: Giù", lambda: self._move(1)), (":cestino: Rimuovi", self._remove)):
+            b = pulsante(text)
             b.clicked.connect(slot)
             side.addWidget(b)
         side.addStretch(1)
@@ -371,7 +372,7 @@ class MergeDialog(QDialog):
             self._append(f)
 
     def _append(self, path):
-        item = QListWidgetItem(("🖼️ " if not path.lower().endswith(".pdf") else "📄 ") + os.path.basename(path))
+        item = QListWidgetItem(icona("pagina" if path.lower().endswith(".pdf") else "immagine"), os.path.basename(path))
         item.setData(Qt.ItemDataRole.UserRole, path)
         item.setToolTip(path)
         self.list.addItem(item)

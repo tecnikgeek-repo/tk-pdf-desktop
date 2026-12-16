@@ -372,7 +372,7 @@ def run(argv):
 
     def on_finished(path):
         state["done"] = True
-        status.setText("✔ tk-pdf è installato. Lo trovi nel menu Start" + (" e sul desktop." if desktop_cb.isChecked() else "."))
+        status.setText("tk-pdf è installato. Lo trovi nel menu Start" + (" e sul desktop." if desktop_cb.isChecked() else "."))
         status.setStyleSheet("color:#15803d; font-weight:600;")
         ok.setText("Fine")
         ok.setEnabled(True)
