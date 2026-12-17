@@ -1,8 +1,9 @@
 name: Pacchetto per il Microsoft Store
-# Pacchetto con l'identità assegnata dal Partner Center (tk-pdf, 9NN83MWKJVG9). Si avvia a mano: non pubblica niente,
-# il file .msix si scarica dagli artefatti e si carica nel Partner Center.
+# Pacchetto con l'identità assegnata dal Partner Center (tk-pdf, 9NN83MWKJVG9). Parte con un tag store-v<versione>:
+# non pubblica niente: il file .msix si scarica dagli artefatti e si carica nel Partner Center.
 on:
-  workflow_dispatch:
+  push:
+    tags: ['store-v*']
 permissions:
   contents: read
 jobs:
