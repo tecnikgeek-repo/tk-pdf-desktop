@@ -226,16 +226,22 @@ class PdfDocument(QObject):
 
     # ------------------------------------------------------------ salvataggio
     def build_bytes(self, password=None, compact=True):
-        if self.fonts_inserted:
-            try:
-                self.doc.subset_fonts()
-            except Exception:
-                pass
+        # Si lavora su una copia: riducendo i font (e ripulendo gli oggetti) nel documento aperto, la modifica
+        # successiva ritroverebbe un font senza le lettere nuove e scriverebbe quadratini.
+        copy = fitz.open(stream=self._bytes(), filetype="pdf")
         kw = dict(garbage=3 if compact else 1, deflate=True, use_objstms=1)
         if password:
             kw.update(encryption=fitz.PDF_ENCRYPT_AES_256, user_pw=password, owner_pw=password,
                       permissions=PERMISSIONS_ALL)
-        return self.doc.tobytes(**kw)
+        try:
+            if self.fonts_inserted:
+                try:
+                    copy.subset_fonts()
+                except Exception:
+                    pass
+            return copy.tobytes(**kw)
+        finally:
+            copy.close()
 
     def save(self, path=None, password=None, allow_read_only=False):
         """password=None mantiene quella attuale; '' la rimuove.

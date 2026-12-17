@@ -21,8 +21,8 @@ from tkpdf.dialogs import NoteDialog, TextDialog
 from tkpdf.icone import Menu
 from tkpdf.style import ACCENT
 from tkpdf.util import (
-    find_original_font, fix_tounicode, font_for, font_renders_text, frect_to_qrect, guess_bold_italic, guess_family,
-    int_to_rgb, pix_to_qimage, qcolor_to_rgb, rgb_to_qcolor, to_unrot_point, to_unrot_rect, to_view_rect,
+    find_original_font, fix_tounicode, font_for, font_renders_text, frect_to_qrect, free_font_name, guess_bold_italic,
+    guess_family, int_to_rgb, pix_to_qimage, qcolor_to_rgb, rgb_to_qcolor, to_unrot_point, to_unrot_rect, to_view_rect,
 )
 
 PAGE_GAP = 14
@@ -1437,6 +1437,8 @@ class PdfView(QGraphicsView):
         origin = self._unrot(pno, QPointF(lp.x(), lp.y() + v["size"] * 0.9))
         with self.pdf.edit(pages=[pno]):
             pg = self.pdf.doc[pno]
+            if fontfile:
+                fontname = free_font_name(self.pdf.doc, pg, fontname, text)
             pg.insert_text(origin, text, fontsize=v["size"], fontname=fontname, fontfile=fontfile,
                            color=qcolor_to_rgb(v["color"]), rotate=pg.rotation)
             if fontfile:
@@ -1474,10 +1476,13 @@ class PdfView(QGraphicsView):
                 fontname, fontfile = None, None
                 if font_buffer:
                     fontname = f"tkf{abs(hash((span0['font'], source))) % 100000}"
+                    fontname = free_font_name(self.pdf.doc, pg, fontname, new_text)
                     pg.insert_font(fontname=fontname, fontbuffer=font_buffer)
                 else:
                     family = v["fallback_family"] if v["family"] == "original" else v["family"]
                     fontname, fontfile = font_for(family, v["bold"], v["italic"])
+                    if fontfile:
+                        fontname = free_font_name(self.pdf.doc, pg, fontname, new_text)
                 pg.insert_text(fitz.Point(span0["origin"]), new_text, fontsize=v["size"], fontname=fontname,
                                fontfile=fontfile, color=qcolor_to_rgb(v["color"]), rotate=rotate)
                 fix_tounicode(self.pdf.doc, pg, fontname)
@@ -1561,10 +1566,13 @@ class PdfView(QGraphicsView):
             for span, source, font_buffer in plans:
                 if font_buffer:
                     fontname, fontfile = f"tkf{abs(hash((span['font'], source))) % 100000}", None
+                    fontname = free_font_name(self.pdf.doc, pg, fontname, span["text"])
                     pg.insert_font(fontname=fontname, fontbuffer=font_buffer)
                 else:
                     bold, italic = guess_bold_italic(span["font"], span["flags"])
                     fontname, fontfile = font_for(guess_family(span["font"], span["flags"]), bold, italic)
+                    if fontfile:
+                        fontname = free_font_name(self.pdf.doc, pg, fontname, span["text"])
                 origin = fitz.Point(span["origin"][0] + dx, span["origin"][1] + dy)
                 pg.insert_text(origin, span["text"], fontsize=span["size"], fontname=fontname, fontfile=fontfile,
                                color=int_to_rgb(span["color"]), rotate=rotate)

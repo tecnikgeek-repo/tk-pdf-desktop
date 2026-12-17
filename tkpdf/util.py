@@ -272,6 +272,26 @@ def font_renders_text(fontbuffer, text, size=40):
         return False
 
 
+def free_font_name(doc, page, fontname, text):
+    """Nome con cui inserire un font nella pagina senza ritrovarsi quello di una modifica precedente.
+
+    Se nella pagina c'è già un font con lo stesso nome, MuPDF usa quello e ignora il file indicato. Dopo un
+    salvataggio però quel font è ridotto alle lettere di allora e senza tabella: il testo nuovo uscirebbe tutto
+    a quadratini. Si riusa solo se disegna davvero tutte le lettere, altrimenti si passa a un nome libero."""
+    present = {entry[4]: entry[0] for entry in page.get_fonts(full=True)}
+    name, n = fontname, 1
+    while name in present:
+        try:
+            buf = doc.extract_font(present[name])[3]
+        except Exception:
+            buf = None
+        if buf and font_renders_text(buf, text):
+            break
+        n += 1
+        name = f"{fontname}n{n}"
+    return name
+
+
 def font_has_text(font, text):
     try:
         return all(font.has_glyph(ord(ch)) for ch in text if not ch.isspace())
