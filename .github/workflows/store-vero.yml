@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - run: pip install "pyside6-essentials==6.12.*" pymupdf certifi nuitka
+      - name: Controllo delle traduzioni
+        run: python tests/prova_lingue.py
       - name: Compilazione con Nuitka
         run: python pacchetti/nuitka/fai_nuitka.py
       - name: Prova del programma compilato
