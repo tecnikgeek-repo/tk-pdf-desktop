@@ -92,18 +92,15 @@ jobs:
           Add-AppxPackage (Get-ChildItem prove\*.msix | Sort-Object Name)[0].FullName
           $p = Get-AppxPackage TecnikGeek.tk-pdf.Prova; $id = "$($p.PackageFamilyName)!TkPdf"
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          # come «Apri con» di Esplora file: ShellExecuteEx con la classe che il pacchetto ha registrato per i .pdf
           Add-Type @'
           using System; using System.Runtime.InteropServices;
-          [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-          interface IAttiva { int App([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.LPWStr)] string a, int o, out uint pid);
-            int File([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr items, [MarshalAs(UnmanagedType.LPWStr)] string verbo, out uint pid); }
-          [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class Attivatore {}
           public static class Apri {
-            [DllImport("shell32.dll", CharSet=CharSet.Unicode, PreserveSig=false)] static extern void SHCreateItemFromParsingName(string p, IntPtr b, ref Guid g, out IntPtr o);
-            [DllImport("shell32.dll", PreserveSig=false)] static extern void SHCreateShellItemArrayFromShellItem(IntPtr i, ref Guid g, out IntPtr o);
-            public static uint Pdf(string id, string f) { Guid a=new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), b=new Guid("b63ea76d-1f85-456f-a19c-48159efa858b"); IntPtr i,v; uint pid;
-              SHCreateItemFromParsingName(f, IntPtr.Zero, ref a, out i); SHCreateShellItemArrayFromShellItem(i, ref b, out v);
-              int r=((IAttiva)new Attivatore()).File(id, v, "open", out pid); if (r!=0) throw new Exception("ActivateForFile 0x"+r.ToString("X")); return pid; } }
+            [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] struct I { public int cb; public uint mask; public IntPtr hwnd; public string verbo, file, par, dir; public int show;
+              public IntPtr inst, idl; public string classe; public IntPtr key; public uint tasto; public IntPtr icona, proc; }
+            [DllImport("shell32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool ShellExecuteExW(ref I i);
+            public static void Pdf(string classe, string f) { I i=new I(); i.cb=Marshal.SizeOf(i); i.mask=0x1|0x100|0x400; i.verbo="open"; i.file=f; i.classe=classe; i.show=1;
+              if (!ShellExecuteExW(ref i)) throw new System.ComponentModel.Win32Exception(); } }
           '@
           function Finestra($nome) {
             $w = $null; $t = Get-Date
@@ -112,6 +109,7 @@ jobs:
             $s = [math]::Round(((Get-Date)-$t).TotalSeconds,1); Start-Sleep 5
             $tit = (Get-Process tk-pdf | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object MainWindowTitle) -join ' | '
             "${nome}: in $s s, finestra «$tit»" | Write-Host
+            if ($nome -eq 'avvio-da-pdf') { [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 5 }  # chiude il benvenuto: poi si apre il PDF
             $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $g = New-Object System.Drawing.Bitmap $b.Width,$b.Height
             [System.Drawing.Graphics]::FromImage($g).CopyFromScreen(0,0,0,0,$g.Size); $g.Save("$PWD\dist\$nome.png")
             $cmd = (Get-CimInstance Win32_Process -Filter "Name='tk-pdf.exe'").CommandLine; "   $cmd" | Write-Host
@@ -120,7 +118,10 @@ jobs:
           }
           explorer.exe "shell:AppsFolder\$id"; $null = Finestra 'avvio-menu-start'
           $f = "$PWD\tests\prova.pdf"
-          $null = [Apri]::Pdf($id, $f); $c = Finestra 'avvio-da-pdf'
+          $classe = (Get-Item 'HKCU:\Software\Classes\.pdf\OpenWithProgids').Property | Where-Object { (Get-ItemProperty "HKCU:\Software\Classes\$_\Application" -ErrorAction SilentlyContinue).AppUserModelID -eq $id }
+          "Classe per i .pdf: $classe"
+          if (-not $classe) { throw "il pacchetto non ha registrato i .pdf" }
+          [Apri]::Pdf(@($classe)[0], $f); $c = Finestra 'avvio-da-pdf'
           if ($c -notlike '*prova.pdf*') { throw "il PDF non arriva al programma: $c" }
           $p | Remove-AppxPackage
       - name: Controllo di certificazione Microsoft (WACK)
