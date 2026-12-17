@@ -33,6 +33,8 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 
+from tkpdf.lingua import LINGUA, PAYPAL
+
 SERVER = "https://pietrodefilippis.it/wp-json/tk-license/v1"
 # codice anonimo che l'updater aggiunge alla richiesta del manifest: un'installazione conta una volta sola anche
 # se cambia rete. Lo imposta Licenza all'avvio ("" finché non c'è: allora il server conta per indirizzo)
@@ -45,11 +47,11 @@ TIMEOUT = 10
 DONAZIONE = "https://pietrodefilippis.it/donazione/"
 
 
-def url_italiano(url: str) -> str:
-    """La pagina di donazione di PayPal si apre in inglese se il link non dice la lingua: la aggiunge
+def url_lingua(url: str) -> str:
+    """La pagina di donazione di PayPal si apre in inglese se il link non dice la lingua: aggiunge quella del programma
     (anche ai link vecchi rimasti nella memoria del programma)."""
     if "paypal.com/donate" in url and "locale.x=" not in url:
-        url += ("&" if "?" in url else "?") + "locale.x=it_IT"
+        url += ("&" if "?" in url else "?") + "locale.x=" + PAYPAL[LINGUA]
     return url
 
 

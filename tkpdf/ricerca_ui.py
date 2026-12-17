@@ -11,12 +11,13 @@ from PySide6.QtWidgets import (
 )
 
 from tkpdf import ricerca
+from tkpdf.lingua import T
 
 
 class CercaFileDialog(QDialog):
     def __init__(self, parent, settings, recenti, indice=None):
         super().__init__(parent)
-        self.setWindowTitle("Cerca nei file")
+        self.setWindowTitle(T("Cerca nei file"))
         self.resize(760, 580)
         self.settings = settings
         self.recenti = recenti
@@ -33,7 +34,7 @@ class CercaFileDialog(QDialog):
         v.setContentsMargins(20, 18, 20, 18)
         v.setSpacing(10)
         self.campo = QLineEdit()
-        self.campo.setPlaceholderText("Nome del file o parole scritte dentro")
+        self.campo.setPlaceholderText(T("Nome del file o parole scritte dentro"))
         self.campo.setMinimumHeight(38)
         self.campo.setClearButtonEnabled(True)
         v.addWidget(self.campo)
@@ -41,7 +42,7 @@ class CercaFileDialog(QDialog):
         self.dove = QLabel()
         self.dove.setStyleSheet("color:#64748b;")
         riga.addWidget(self.dove, 1)
-        cambia = QPushButton("Cambia cartella…")
+        cambia = QPushButton(T("Cambia cartella…"))
         cambia.setAutoDefault(False)
         cambia.clicked.connect(self._cambia)
         riga.addWidget(cambia)
@@ -74,7 +75,7 @@ class CercaFileDialog(QDialog):
 
     # ------------------------------------------------------------ lettura
     def _avvia(self):
-        self.dove.setText(f"Nei file recenti e in: {self.cartella}")
+        self.dove.setText(T("Nei file recenti e in: {0}", self.cartella))
         self.dove.setToolTip(self.cartella)
         self.file, self.testi = [], {}
         self._passi = self._leggi_tutto()
@@ -124,7 +125,7 @@ class CercaFileDialog(QDialog):
             self._mostra()
 
     def _cambia(self):
-        c = QFileDialog.getExistingDirectory(self, "In quale cartella vuoi cercare?", self.cartella)
+        c = QFileDialog.getExistingDirectory(self, T("In quale cartella vuoi cercare?"), self.cartella)
         if c:
             self._ferma()
             self.cartella = os.path.normpath(c)
@@ -164,21 +165,21 @@ class CercaFileDialog(QDialog):
         if self._passi is not None:
             if self.barra.maximum():
                 self.barra.setValue(self._fatti)
-                lettura = f"Leggo i documenti: {self._fatti} di {len(self.file)}"
+                lettura = T("Leggo i documenti: {0} di {1}", self._fatti, len(self.file))
             else:
-                lettura = "Cerco i file PDF…"
+                lettura = T("Cerco i file PDF…")
         else:
-            lettura = f"{len(self.file)} PDF letti"
+            lettura = T("{0} PDF letti", len(self.file))
         if not testo:
-            esito = "scrivi una parola da cercare, anche quelle dentro le scansioni"
+            esito = T("scrivi una parola da cercare, anche quelle dentro le scansioni")
         elif trovati:
-            esito = "1 trovato" if len(trovati) == 1 else f"{len(trovati)} trovati"
+            esito = T("1 trovato") if len(trovati) == 1 else T("{0} trovati", len(trovati))
         else:
-            esito = "ancora niente" if self._passi is not None else f"nessun documento con «{testo}»"
+            esito = T("ancora niente") if self._passi is not None else T("nessun documento con «{0}»", testo)
         self.stato.setText(f"{lettura} · {esito}")
 
     def _aggiungi(self, t, testo):
-        dove = "Trovato nel nome del file" if t["pagina"] is None else f"Pagina {t['pagina'] + 1}"
+        dove = T("Trovato nel nome del file") if t["pagina"] is None else T("Pagina {0}", t['pagina'] + 1)
         righe = [f"<b style='font-size:14px'>{self._risalto(os.path.basename(t['path']), testo)}</b>",
                  f"<span style='color:#64748b'>{dove} · {html.escape(os.path.dirname(t['path']))}</span>"]
         if t["frase"]:

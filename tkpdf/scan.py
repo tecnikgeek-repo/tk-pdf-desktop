@@ -20,19 +20,20 @@ from PySide6.QtWidgets import (
 from tkpdf.tk_licenza_qt import dentro_lo_schermo
 from tkpdf import APP_TITLE
 from tkpdf.icone import pulsante
+from tkpdf.lingua import T
 
 PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif")
-PHOTO_FILTER = "Foto (*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.heic *.heif);;Tutti i file (*.*)"
+PHOTO_FILTER = T("Foto (*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.heic *.heif);;Tutti i file (*.*)")
 MAX_SOURCE = 4200      # lato lungo massimo della foto caricata
 PREVIEW_SIDE = 1400    # lato lungo della copia usata a schermo
 
 FILTERS = [
-    ("document", "Documento", "Sfondo bianco e testo nitido, colori mantenuti"),
-    ("gray", "Scala di grigi", "Come Documento, senza colori"),
-    ("bw", "Bianco e nero", "Solo testo: file leggerissimo"),
-    ("original", "Foto originale", "Nessuna correzione"),
+    ("document", T("Documento"), T("Sfondo bianco e testo nitido, colori mantenuti")),
+    ("gray", T("Scala di grigi"), T("Come Documento, senza colori")),
+    ("bw", T("Bianco e nero"), T("Solo testo: file leggerissimo")),
+    ("original", T("Foto originale"), T("Nessuna correzione")),
 ]
-QUALITIES = [("Alta (300 dpi)", 3508, 88), ("Normale (200 dpi)", 2339, 80), ("Leggera (150 dpi)", 1754, 70)]
+QUALITIES = [(T("Alta (300 dpi)"), 3508, 88), (T("Normale (200 dpi)"), 2339, 80), (T("Leggera (150 dpi)"), 1754, 70)]
 A4 = (595.0, 842.0)
 THUMB_W, THUMB_H = 104, 136
 
@@ -422,7 +423,7 @@ def _place_text(page, items, img_w, img_h, target):
             # userebbe quel font e le lettere nuove uscirebbero come quadratini
             fontname, fontfile = ("hebo" if bold else "helv"), None
         except UnicodeEncodeError:
-            fontname, fontfile = font_for("sans", bold, False)
+            fontname, fontfile = font_for("sans", bold, False, text)
         if fontfile and fontname not in used:
             page.insert_font(fontname=fontname, fontfile=fontfile)
             used.add(fontname)
@@ -497,10 +498,10 @@ def build_pdf(pages, page_size="a4", quality_index=0, progress=None, editable=Fa
     from tkpdf import ocr, ricerca
     if editable or ocr.available():
         for i, pg in enumerate(pages):
-            if progress and not progress(i, "Preparo"):
+            if progress and not progress(i, T("Preparo la pagina {0} di {1}…")):
                 return None
             processed[i] = process(pg["image"], pg["corners"], pg["filter"], side)
-        if progress and not progress(len(pages) - 1, "Riconosco il testo di"):
+        if progress and not progress(len(pages) - 1, T("Riconosco il testo…")):
             return None
         try:
             texts = ocr.recognize(processed)
@@ -511,7 +512,7 @@ def build_pdf(pages, page_size="a4", quality_index=0, progress=None, editable=Fa
     doc = fitz.open()
     try:
         for i, pg in enumerate(pages):
-            if progress and not progress(i, "Creo"):
+            if progress and not progress(i, T("Creo la pagina {0} di {1}…")):
                 return None
             img = processed[i] if processed[i] is not None else process(pg["image"], pg["corners"], pg["filter"], side)
             items = []
@@ -597,7 +598,7 @@ class CropView(QWidget):
             f.setPointSizeF(f.pointSizeF() * 1.25)
             p.setFont(f)
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
-                       "Trascina qui le foto dei documenti\noppure clicca «Aggiungi foto»")
+                       T("Trascina qui le foto dei documenti\noppure clicca «Aggiungi foto»"))
             return
         r = self._image_rect()
         p.drawImage(r, self.page["preview"])
@@ -692,7 +693,7 @@ class ScanDialog(QDialog):
 
     def __init__(self, parent=None, start_dir="", can_append=False, settings=None):
         super().__init__(parent)
-        self.setWindowTitle("Da foto a PDF")
+        self.setWindowTitle(T("Da foto a PDF"))
         self.setAcceptDrops(True)
         dentro_lo_schermo(self, 1180, 780)
         self.start_dir = start_dir
@@ -711,7 +712,7 @@ class ScanDialog(QDialog):
 
         # --- colonna pagine
         left = QVBoxLayout()
-        left.addWidget(self._title("PAGINE"))
+        left.addWidget(self._title(T("PAGINE")))
         self.list = QListWidget()
         self.list.setIconSize(QSize(THUMB_W, THUMB_H))
         self.list.setFixedWidth(THUMB_W + 34)
@@ -724,10 +725,10 @@ class ScanDialog(QDialog):
         self.list.currentRowChanged.connect(self._select)
         self.list.model().rowsMoved.connect(self._reordered)
         left.addWidget(self.list, 1)
-        add_b = pulsante(":piu: Aggiungi foto")
+        add_b = pulsante(T(":piu: Aggiungi foto"))
         add_b.setObjectName("primary")
         add_b.clicked.connect(self.add_dialog)
-        self.remove_b = pulsante(":cestino: Rimuovi")
+        self.remove_b = pulsante(T(":cestino: Rimuovi"))
         self.remove_b.clicked.connect(self._remove)
         left.addWidget(add_b)
         left.addWidget(self.remove_b)
@@ -735,7 +736,7 @@ class ScanDialog(QDialog):
 
         # --- editor
         center = QVBoxLayout()
-        hint = QLabel("Trascina i cerchi rossi sugli angoli del foglio: la pagina verrà raddrizzata.")
+        hint = QLabel(T("Trascina i cerchi rossi sugli angoli del foglio: la pagina verrà raddrizzata."))
         hint.setStyleSheet("color:#64748b;")
         center.addWidget(hint)
         self.crop = CropView()
@@ -743,10 +744,10 @@ class ScanDialog(QDialog):
         center.addWidget(self.crop, 1)
         tools = QHBoxLayout()
         self.page_tools = []
-        for text, tip, slot in ((":rileva: Rileva bordi", "Trova di nuovo il foglio nella foto", self._detect),
-                                (":espandi: Tutta la foto", "Usa la foto intera senza ritagliare", self._full),
-                                (":ruota_sx: Ruota", "Ruota a sinistra", lambda: self._rotate(-90)),
-                                (":ruota_dx: Ruota", "Ruota a destra", lambda: self._rotate(90))):
+        for text, tip, slot in ((T(":rileva: Rileva bordi"), T("Trova di nuovo il foglio nella foto"), self._detect),
+                                (T(":espandi: Tutta la foto"), T("Usa la foto intera senza ritagliare"), self._full),
+                                (T(":ruota_sx: Ruota"), T("Ruota a sinistra"), lambda: self._rotate(-90)),
+                                (T(":ruota_dx: Ruota"), T("Ruota a destra"), lambda: self._rotate(90))):
             b = pulsante(text)
             b.setToolTip(tip)
             b.clicked.connect(slot)
@@ -761,14 +762,14 @@ class ScanDialog(QDialog):
         side_w.setFixedWidth(290)
         side = QVBoxLayout(side_w)
         side.setContentsMargins(0, 0, 0, 0)
-        side.addWidget(self._title("ANTEPRIMA PAGINA"))
+        side.addWidget(self._title(T("ANTEPRIMA PAGINA")))
         self.preview = QLabel()
         self.preview.setFixedSize(290, 300)
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview.setStyleSheet("background:#e2e8f0;border-radius:10px;")
         side.addWidget(self.preview)
         side.addSpacing(8)
-        side.addWidget(self._title("FILTRO"))
+        side.addWidget(self._title(T("FILTRO")))
         self.filter_group = QButtonGroup(self)
         for i, (_, label, tip) in enumerate(FILTERS):
             rb = QRadioButton(label)
@@ -776,31 +777,31 @@ class ScanDialog(QDialog):
             self.filter_group.addButton(rb, i)
             side.addWidget(rb)
         self.filter_group.idClicked.connect(self._filter_changed)
-        self.all_filter = QPushButton("Usa questo filtro per tutte le pagine")
+        self.all_filter = QPushButton(T("Usa questo filtro per tutte le pagine"))
         self.all_filter.clicked.connect(self._filter_all)
         side.addWidget(self.all_filter)
         side.addSpacing(8)
         side.addWidget(self._title("PDF"))
         self.page_size = QComboBox()
-        self.page_size.addItem("Formato A4", "a4")
-        self.page_size.addItem("Stessa proporzione della foto", "photo")
+        self.page_size.addItem(T("Formato A4"), "a4")
+        self.page_size.addItem(T("Stessa proporzione della foto"), "photo")
         self.quality = QComboBox()
         for label, _, _ in QUALITIES:
             self.quality.addItem(label)
         side.addWidget(self.page_size)
         side.addWidget(self.quality)
         from tkpdf import ocr
-        self.editable = QCheckBox("Rendi tutto modificabile")
-        self.editable.setToolTip("Le scritte diventano testo vero (le cambi con «Modifica testo»);\n"
+        self.editable = QCheckBox(T("Rendi tutto modificabile"))
+        self.editable.setToolTip(T("Le scritte diventano testo vero (le cambi con «Modifica testo»);\n"
                                  "sfondi, riquadri, righe e immagini diventano oggetti che puoi spostare,\n"
-                                 "ridimensionare, ricolorare ed eliminare (strumento «Oggetti»).")
+                                 "ridimensionare, ricolorare ed eliminare (strumento «Oggetti»)."))
         self.editable.setVisible(ocr.available())
         self.editable.setChecked(ocr.available() and (settings is None or
                                                       settings.value("scan/editable", True, type=bool)))
         side.addWidget(self.editable)
         self.dest = QComboBox()
-        self.dest.addItem("Crea un nuovo PDF", False)
-        self.dest.addItem("Aggiungi in fondo al PDF aperto", True)
+        self.dest.addItem(T("Crea un nuovo PDF"), False)
+        self.dest.addItem(T("Aggiungi in fondo al PDF aperto"), True)
         self.dest.setVisible(can_append)
         side.addWidget(self.dest)
         side.addStretch(1)
@@ -808,9 +809,9 @@ class ScanDialog(QDialog):
         self.count.setStyleSheet("color:#64748b;")
         side.addWidget(self.count)
         btns = QHBoxLayout()
-        cancel = QPushButton("Annulla")
+        cancel = QPushButton(T("Annulla"))
         cancel.clicked.connect(self.reject)
-        self.create_b = pulsante(":pagina: Crea PDF", "#ffffff")
+        self.create_b = pulsante(T(":pagina: Crea PDF"), "#ffffff")
         self.create_b.setObjectName("accent")
         self.create_b.setMinimumHeight(38)
         self.create_b.clicked.connect(self.accept)
@@ -846,7 +847,7 @@ class ScanDialog(QDialog):
 
     # ------------------------------------------------------------ foto
     def add_dialog(self):
-        files, _ = QFileDialog.getOpenFileNames(self, "Scegli le foto", self.start_dir, PHOTO_FILTER)
+        files, _ = QFileDialog.getOpenFileNames(self, T("Scegli le foto"), self.start_dir, PHOTO_FILTER)
         if files:
             self.start_dir = os.path.dirname(files[0])
             self.add_files(files)
@@ -854,7 +855,7 @@ class ScanDialog(QDialog):
     def add_files(self, files):
         progress = None
         if len(files) > 2:
-            progress = QProgressDialog("Carico le foto…", "Annulla", 0, len(files), self)
+            progress = QProgressDialog(T("Carico le foto…"), T("Annulla"), 0, len(files), self)
             progress.setWindowModality(Qt.WindowModality.WindowModal)
             progress.setMinimumDuration(0)
         failed = []
@@ -892,10 +893,10 @@ class ScanDialog(QDialog):
             self.list.setCurrentRow(first_new)
         self._refresh_state()
         if failed:
-            msg = "Impossibile leggere:\n" + "\n".join(failed[:8])
+            msg = T("Impossibile leggere:\n") + "\n".join(failed[:8])
             if any(f.lower().endswith((".heic", ".heif")) for f in failed):
-                msg += ("\n\nLe foto HEIC dell'iPhone non sono leggibili: inviale come JPG (es. via WhatsApp o "
-                        "e-mail) oppure sull'iPhone imposta Impostazioni → Fotocamera → Formati → «Più compatibile».")
+                msg += (T("\n\nLe foto HEIC dell'iPhone non sono leggibili: inviale come JPG (es. via WhatsApp o "
+                        "e-mail) oppure sull'iPhone imposta Impostazioni → Fotocamera → Formati → «Più compatibile»."))
             QMessageBox.warning(self, APP_TITLE, msg)
 
     def _remove(self):
@@ -921,7 +922,7 @@ class ScanDialog(QDialog):
             if item.data(Qt.ItemDataRole.UserRole + 1) != i + 1:
                 self._update_thumb(item)
         n = len(self.pages)
-        self.count.setText("Nessuna foto" if not n else (f"{n} pagine" if n > 1 else "1 pagina"))
+        self.count.setText(T("Nessuna foto") if not n else (T("{0} pagine", n) if n > 1 else T("1 pagina")))
 
     def _refresh_state(self):
         has = bool(self.pages)
@@ -961,8 +962,8 @@ class ScanDialog(QDialog):
             return
         found = detect_corners(self.current["preview"])
         if found is None:
-            QMessageBox.information(self, APP_TITLE, "Non trovo il foglio in questa foto: sposta a mano i cerchi "
-                                                     "sugli angoli.")
+            QMessageBox.information(self, APP_TITLE, T("Non trovo il foglio in questa foto: sposta a mano i cerchi "
+                                                     "sugli angoli."))
             return
         self.current["corners"] = found
         self.crop.update()
@@ -1042,7 +1043,7 @@ class ScanDialog(QDialog):
     # ------------------------------------------------------------ crea
     def accept(self):
         if not self.pages:
-            QMessageBox.information(self, APP_TITLE, "Aggiungi almeno una foto.")
+            QMessageBox.information(self, APP_TITLE, T("Aggiungi almeno una foto."))
             return
         if self.settings is not None:
             self.settings.setValue("scan/filter", self.default_filter)
@@ -1050,14 +1051,13 @@ class ScanDialog(QDialog):
             self.settings.setValue("scan/quality", self.quality.currentIndex())
             if self.editable.isVisible():
                 self.settings.setValue("scan/editable", self.editable.isChecked())
-        progress = QProgressDialog("Creo il PDF…", "Annulla", 0, len(self.pages), self)
+        progress = QProgressDialog(T("Creo il PDF…"), T("Annulla"), 0, len(self.pages), self)
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
 
-        def step(i, verb="Elaboro"):
+        def step(i, frase):
             progress.setValue(i)
-            progress.setLabelText(f"{verb} la pagina {i + 1} di {len(self.pages)}…" if verb != "Riconosco il testo di"
-                                  else "Riconosco il testo…")
+            progress.setLabelText(frase.format(i + 1, len(self.pages)))
             QApplication.processEvents()
             return not progress.wasCanceled()
 
@@ -1067,7 +1067,7 @@ class ScanDialog(QDialog):
             data = build_pdf(self.pages, self.page_size.currentData(), self.quality.currentIndex(), step,
                              editable=self.made_editable)
         except Exception as exc:
-            QMessageBox.critical(self, APP_TITLE, frase_errore("Creazione del PDF non riuscita.", exc))
+            QMessageBox.critical(self, APP_TITLE, frase_errore(T("Creazione del PDF non riuscita."), exc))
             return
         finally:
             QApplication.restoreOverrideCursor()

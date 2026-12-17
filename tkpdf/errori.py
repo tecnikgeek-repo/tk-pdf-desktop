@@ -8,6 +8,7 @@ import logging
 import socket
 import ssl
 import urllib.error
+from tkpdf.lingua import T
 
 _registro = logging.getLogger("tk")
 
@@ -18,15 +19,15 @@ def motivo_errore(exc):
     if getattr(exc, "leggibile", False):
         return str(exc)
     if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
-        return "Lo spazio sul disco è finito: liberane un po' e riprova."
+        return T("Lo spazio sul disco è finito: liberane un po' e riprova.")
     if isinstance(exc, (urllib.error.URLError, socket.gaierror, socket.timeout, TimeoutError,
                         ConnectionError, ssl.SSLError)):
-        return "Controlla la connessione a Internet e riprova."
+        return T("Controlla la connessione a Internet e riprova.")
     if isinstance(exc, PermissionError):
-        return "Non hai il permesso, oppure il file è aperto in un altro programma: chiudilo e riprova."
+        return T("Non hai il permesso, oppure il file è aperto in un altro programma: chiudilo e riprova.")
     if isinstance(exc, FileNotFoundError):
-        return "Il file non si trova più: controlla che esista ancora."
-    return "Riprova: se succede ancora, chiudi e riapri il programma."
+        return T("Il file non si trova più: controlla che esista ancora.")
+    return T("Riprova: se succede ancora, chiudi e riapri il programma.")
 
 
 def frase_errore(cosa, exc):

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 from tkpdf import APP_TITLE
 from tkpdf.icone import icona, pulsante
 from tkpdf.util import FAMILY_LABELS, signatures_dir
+from tkpdf.lingua import T, data
 
 
 def _buttons(dialog, ok_text="OK"):
@@ -23,7 +24,7 @@ def _buttons(dialog, ok_text="OK"):
     ok = box.button(QDialogButtonBox.StandardButton.Ok)
     ok.setText(ok_text)
     ok.setObjectName("primary")
-    box.button(QDialogButtonBox.StandardButton.Cancel).setText("Annulla")
+    box.button(QDialogButtonBox.StandardButton.Cancel).setText(T("Annulla"))
     box.accepted.connect(dialog.accept)
     box.rejected.connect(dialog.reject)
     return box
@@ -35,7 +36,7 @@ class ColorButton(QPushButton):
     def __init__(self, color=QColor("black"), parent=None):
         super().__init__(parent)
         self.setFixedSize(QSize(46, 30))
-        self.setToolTip("Scegli colore")
+        self.setToolTip(T("Scegli colore"))
         self._color = QColor(color)
         self.clicked.connect(self._pick)
         self._refresh()
@@ -53,7 +54,7 @@ class ColorButton(QPushButton):
         )
 
     def _pick(self):
-        c = QColorDialog.getColor(self._color, self, "Scegli colore")
+        c = QColorDialog.getColor(self._color, self, T("Scegli colore"))
         if c.isValid():
             self.setColor(c)
             self.colorChanged.emit(c)
@@ -63,7 +64,7 @@ class ColorButton(QPushButton):
 class TextDialog(QDialog):
     """Usato sia per 'Aggiungi testo' sia per 'Modifica testo esistente'."""
 
-    def __init__(self, parent=None, title="Testo", text="", family="sans", size=11.0, bold=False,
+    def __init__(self, parent=None, title=T("Testo"), text="", family="sans", size=11.0, bold=False,
                  italic=False, color=QColor("black"), multiline=True, allow_original=False, note=""):
         super().__init__(parent)
         self.setWindowTitle(title)
@@ -87,13 +88,13 @@ class TextDialog(QDialog):
         form = QFormLayout()
         self.family = QComboBox()
         if allow_original:
-            self.family.addItem("Stesso font del documento (incorporato o da Google Fonts)", "original")
+            self.family.addItem(T("Stesso font del documento (incorporato o da Google Fonts)"), "original")
         for key, label in FAMILY_LABELS.items():
             self.family.addItem(label, key)
         idx = self.family.findData("original" if allow_original else family)
         self.family.setCurrentIndex(max(0, idx))
         self._fallback_family = family
-        form.addRow("Carattere", self.family)
+        form.addRow(T("Carattere"), self.family)
 
         row = QHBoxLayout()
         self.size = QDoubleSpinBox()
@@ -101,20 +102,20 @@ class TextDialog(QDialog):
         self.size.setDecimals(1)
         self.size.setValue(size)
         self.size.setSuffix(" pt")
-        self.bold = QCheckBox("Grassetto")
+        self.bold = QCheckBox(T("Grassetto"))
         self.bold.setChecked(bold)
-        self.italic = QCheckBox("Corsivo")
+        self.italic = QCheckBox(T("Corsivo"))
         self.italic.setChecked(italic)
         self.color = ColorButton(color)
         row.addWidget(self.size)
         row.addWidget(self.bold)
         row.addWidget(self.italic)
         row.addStretch(1)
-        row.addWidget(QLabel("Colore"))
+        row.addWidget(QLabel(T("Colore")))
         row.addWidget(self.color)
-        form.addRow("Dimensione", row)
+        form.addRow(T("Dimensione"), row)
         lay.addLayout(form)
-        lay.addWidget(_buttons(self, "Applica"))
+        lay.addWidget(_buttons(self, T("Applica")))
         self.edit.setFocus()
 
     def values(self):
@@ -125,7 +126,7 @@ class TextDialog(QDialog):
 
 
 class NoteDialog(QDialog):
-    def __init__(self, parent=None, title="Nota", text=""):
+    def __init__(self, parent=None, title=T("Nota"), text=""):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.setMinimumWidth(380)
@@ -133,7 +134,7 @@ class NoteDialog(QDialog):
         self.edit = QPlainTextEdit(text)
         self.edit.setMinimumHeight(120)
         lay.addWidget(self.edit)
-        lay.addWidget(_buttons(self, "Salva"))
+        lay.addWidget(_buttons(self, T("Salva")))
         self.edit.setFocus()
 
     def text(self):
@@ -179,7 +180,7 @@ class SignaturePad(QWidget):
         p.drawLine(24, int(base), self.width() - 24, int(base))
         p.setPen(QPen(QColor("#94a3b8")))
         if self.is_empty():
-            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "Firma qui con il mouse, la penna o il dito")
+            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, T("Firma qui con il mouse, la penna o il dito"))
         if self.image is not None:
             target = QRectF(self.rect()).adjusted(20, 20, -20, -20)
             img = self.image.scaled(target.size().toSize(), Qt.AspectRatioMode.KeepAspectRatio,
@@ -223,8 +224,8 @@ class SignaturePad(QWidget):
         return img
 
 
-SIGNATURE_NOTICE = ("Questa è una <b>firma grafica</b> (un'immagine sulla pagina): non è una firma digitale "
-                    "né qualificata e non ha valore dove serve la firma digitale.")
+SIGNATURE_NOTICE = (T("Questa è una <b>firma grafica</b> (un'immagine sulla pagina): non è una firma digitale "
+                    "né qualificata e non ha valore dove serve la firma digitale."))
 
 
 def signature_notice():
@@ -238,7 +239,7 @@ def signature_notice():
 class SignatureDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Nuova firma")
+        self.setWindowTitle(T("Nuova firma"))
         lay = QVBoxLayout(self)
         self.pad = SignaturePad()
         self.pad.setStyleSheet("border:1px solid #cbd5e1;")
@@ -246,34 +247,34 @@ class SignatureDialog(QDialog):
 
         row = QHBoxLayout()
         self.colors = QButtonGroup(self)
-        for i, (name, hexc) in enumerate((("Nero", "#0f172a"), ("Blu", "#1d4ed8"), ("Rosso", "#b91c1c"))):
+        for i, (name, hexc) in enumerate(((T("Nero"), "#0f172a"), (T("Blu"), "#1d4ed8"), (T("Rosso"), "#b91c1c"))):
             rb = QRadioButton(name)
             rb.setChecked(i == 0)
             rb.toggled.connect(lambda on, c=hexc: on and self._set_color(c))
             self.colors.addButton(rb)
             row.addWidget(rb)
         row.addSpacing(12)
-        row.addWidget(QLabel("Spessore"))
+        row.addWidget(QLabel(T("Spessore")))
         self.width_spin = QSpinBox()
         self.width_spin.setRange(1, 10)
         self.width_spin.setValue(3)
         self.width_spin.valueChanged.connect(self._set_width)
         row.addWidget(self.width_spin)
         row.addStretch(1)
-        load = pulsante(":immagine: Carica immagine…")
+        load = pulsante(T(":immagine: Carica immagine…"))
         load.clicked.connect(self._load)
-        clear = pulsante(":gomma: Cancella")
+        clear = pulsante(T(":gomma: Cancella"))
         clear.clicked.connect(self.pad.clear)
         row.addWidget(load)
         row.addWidget(clear)
         lay.addLayout(row)
 
         # spenta di default: la firma resta sul computer solo se lo chiedi
-        self.save_it = QCheckBox("Salva questa firma su questo computer per usarla di nuovo")
+        self.save_it = QCheckBox(T("Salva questa firma su questo computer per usarla di nuovo"))
         self.save_it.setChecked(False)
         lay.addWidget(self.save_it)
         lay.addWidget(signature_notice())
-        lay.addWidget(_buttons(self, "Usa firma"))
+        lay.addWidget(_buttons(self, T("Usa firma")))
 
     def _set_color(self, c):
         self.pad.pen_color = QColor(c)
@@ -284,11 +285,11 @@ class SignatureDialog(QDialog):
         self.pad.update()
 
     def _load(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Immagine della firma", "", "Immagini (*.png *.jpg *.jpeg *.bmp *.webp)")
+        path, _ = QFileDialog.getOpenFileName(self, T("Immagine della firma"), "", T("Immagini (*.png *.jpg *.jpeg *.bmp *.webp)"))
         if path:
             img = QImage(path)
             if img.isNull():
-                QMessageBox.warning(self, APP_TITLE, "Immagine non valida.")
+                QMessageBox.warning(self, APP_TITLE, T("Immagine non valida."))
                 return
             self.pad.strokes = []
             self.pad.image = img
@@ -296,7 +297,7 @@ class SignatureDialog(QDialog):
 
     def accept(self):
         if self.pad.is_empty():
-            QMessageBox.information(self, APP_TITLE, "Disegna la firma o carica un'immagine.")
+            QMessageBox.information(self, APP_TITLE, T("Disegna la firma o carica un'immagine."))
             return
         super().accept()
 
@@ -316,58 +317,58 @@ def saved_signatures():
 
 # ====================================================================== timbri
 STAMPS = [
-    ("APPROVATO", "#15803d"), ("RICEVUTO", "#1d4ed8"), ("PAGATO", "#15803d"), ("BOZZA", "#64748b"),
-    ("CONFIDENZIALE", "#b91c1c"), ("RIFIUTATO", "#b91c1c"), ("COPIA", "#64748b"), ("URGENTE", "#b91c1c"),
+    (T("APPROVATO"), "#15803d"), (T("RICEVUTO"), "#1d4ed8"), (T("PAGATO"), "#15803d"), (T("BOZZA"), "#64748b"),
+    (T("CONFIDENZIALE"), "#b91c1c"), (T("RIFIUTATO"), "#b91c1c"), (T("COPIA"), "#64748b"), (T("URGENTE"), "#b91c1c"),
 ]
 
 
 class StampDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Timbro personalizzato")
+        self.setWindowTitle(T("Timbro personalizzato"))
         lay = QFormLayout(self)
-        self.text = QLineEdit("VISTO")
+        self.text = QLineEdit(T("VISTO"))
         self.color = ColorButton(QColor("#b91c1c"))
-        self.date = QCheckBox("Aggiungi data di oggi")
+        self.date = QCheckBox(T("Aggiungi data di oggi"))
         self.date.setChecked(True)
-        lay.addRow("Testo", self.text)
-        lay.addRow("Colore", self.color)
+        lay.addRow(T("Testo"), self.text)
+        lay.addRow(T("Colore"), self.color)
         lay.addRow("", self.date)
-        lay.addRow(_buttons(self, "Usa timbro"))
+        lay.addRow(_buttons(self, T("Usa timbro")))
 
     def values(self):
-        text = self.text.text().strip() or "VISTO"
+        text = self.text.text().strip() or T("VISTO")
         if self.date.isChecked():
-            text += "\n" + time.strftime("%d/%m/%Y")
+            text += "\n" + data()
         return text, self.color.color()
 
 
 # ====================================================================== unisci
-OPEN_FILTER = "PDF e immagini (*.pdf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp);;PDF (*.pdf);;Tutti i file (*.*)"
+OPEN_FILTER = T("PDF e immagini (*.pdf *.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp);;PDF (*.pdf);;Tutti i file (*.*)")
 
 
 class MergeDialog(QDialog):
-    def __init__(self, parent=None, files=None, title="Unisci PDF e immagini", intro=""):
+    def __init__(self, parent=None, files=None, title=T("Unisci PDF e immagini"), intro=""):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.setMinimumSize(520, 380)
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel(intro or "Aggiungi i file e trascinali per scegliere l'ordine."))
+        lay.addWidget(QLabel(intro or T("Aggiungi i file e trascinali per scegliere l'ordine.")))
         body = QHBoxLayout()
         self.list = QListWidget()
         self.list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
         self.list.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection)
         body.addWidget(self.list, 1)
         side = QVBoxLayout()
-        for text, slot in ((":piu: Aggiungi…", self._add), (":su: Su", lambda: self._move(-1)),
-                           (":giu: Giù", lambda: self._move(1)), (":cestino: Rimuovi", self._remove)):
+        for text, slot in ((T(":piu: Aggiungi…"), self._add), (T(":su: Su"), lambda: self._move(-1)),
+                           (T(":giu: Giù"), lambda: self._move(1)), (T(":cestino: Rimuovi"), self._remove)):
             b = pulsante(text)
             b.clicked.connect(slot)
             side.addWidget(b)
         side.addStretch(1)
         body.addLayout(side)
         lay.addLayout(body)
-        lay.addWidget(_buttons(self, "Unisci"))
+        lay.addWidget(_buttons(self, T("Unisci")))
         for f in files or []:
             self._append(f)
 
@@ -378,7 +379,7 @@ class MergeDialog(QDialog):
         self.list.addItem(item)
 
     def _add(self):
-        files, _ = QFileDialog.getOpenFileNames(self, "Aggiungi file", "", OPEN_FILTER)
+        files, _ = QFileDialog.getOpenFileNames(self, T("Aggiungi file"), "", OPEN_FILTER)
         for f in files:
             self._append(f)
 
@@ -400,7 +401,7 @@ class MergeDialog(QDialog):
 
     def accept(self):
         if not self.files():
-            QMessageBox.information(self, APP_TITLE, "Aggiungi almeno un file.")
+            QMessageBox.information(self, APP_TITLE, T("Aggiungi almeno un file."))
             return
         super().accept()
 
@@ -409,28 +410,28 @@ class MergeDialog(QDialog):
 class SplitDialog(QDialog):
     def __init__(self, parent, page_count, base_name, folder):
         super().__init__(parent)
-        self.setWindowTitle("Dividi PDF")
+        self.setWindowTitle(T("Dividi PDF"))
         self.setMinimumWidth(480)
         self.page_count = page_count
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel(f"Il documento ha <b>{page_count}</b> pagine."))
+        lay.addWidget(QLabel(T("Il documento ha <b>{0}</b> pagine.", page_count)))
 
-        self.rb_each = QRadioButton("Una pagina per file")
-        self.rb_n = QRadioButton("Ogni")
-        self.rb_ranges = QRadioButton("Intervalli (un file per intervallo)")
+        self.rb_each = QRadioButton(T("Una pagina per file"))
+        self.rb_n = QRadioButton(T("Ogni"))
+        self.rb_ranges = QRadioButton(T("Intervalli (un file per intervallo)"))
         self.rb_each.setChecked(True)
         self.n = QSpinBox()
         self.n.setRange(1, max(1, page_count))
         self.n.setValue(min(2, max(1, page_count)))
         self.ranges = QLineEdit()
-        self.ranges.setPlaceholderText("es. 1-3, 4, 5-10")
+        self.ranges.setPlaceholderText(T("es. 1-3, 4, 5-10"))
         self.ranges.textEdited.connect(lambda: self.rb_ranges.setChecked(True))
 
         lay.addWidget(self.rb_each)
         row = QHBoxLayout()
         row.addWidget(self.rb_n)
         row.addWidget(self.n)
-        row.addWidget(QLabel("pagine"))
+        row.addWidget(QLabel(T("pagine")))
         row.addStretch(1)
         lay.addLayout(row)
         lay.addWidget(self.rb_ranges)
@@ -440,17 +441,17 @@ class SplitDialog(QDialog):
         self.name = QLineEdit(base_name)
         frow = QHBoxLayout()
         self.folder = QLineEdit(folder)
-        browse = QPushButton("Sfoglia…")
+        browse = QPushButton(T("Sfoglia…"))
         browse.clicked.connect(self._browse)
         frow.addWidget(self.folder)
         frow.addWidget(browse)
-        form.addRow("Nome base", self.name)
-        form.addRow("Cartella", frow)
+        form.addRow(T("Nome base"), self.name)
+        form.addRow(T("Cartella"), frow)
         lay.addLayout(form)
-        lay.addWidget(_buttons(self, "Dividi"))
+        lay.addWidget(_buttons(self, T("Dividi")))
 
     def _browse(self):
-        d = QFileDialog.getExistingDirectory(self, "Cartella di destinazione", self.folder.text())
+        d = QFileDialog.getExistingDirectory(self, T("Cartella di destinazione"), self.folder.text())
         if d:
             self.folder.setText(d)
 
@@ -470,10 +471,10 @@ class SplitDialog(QDialog):
             QMessageBox.warning(self, APP_TITLE, str(exc))
             return
         if not groups:
-            QMessageBox.warning(self, APP_TITLE, "Indica almeno un intervallo di pagine.")
+            QMessageBox.warning(self, APP_TITLE, T("Indica almeno un intervallo di pagine."))
             return
         if not os.path.isdir(self.folder.text()):
-            QMessageBox.warning(self, APP_TITLE, "La cartella di destinazione non esiste.")
+            QMessageBox.warning(self, APP_TITLE, T("La cartella di destinazione non esiste."))
             return
         super().accept()
 
@@ -491,9 +492,9 @@ def parse_ranges(text, page_count, grouped=False):
         elif part.isdigit():
             a = b = int(part)
         else:
-            raise ValueError(f"Intervallo non valido: «{part}»")
+            raise ValueError(T("Intervallo non valido: «{0}»", part))
         if a < 1 or b > page_count or a > b:
-            raise ValueError(f"Intervallo fuori dalle pagine (1-{page_count}): «{part}»")
+            raise ValueError(T("Intervallo fuori dalle pagine (1-{0}): «{1}»", page_count, part))
         groups.append(list(range(a - 1, b)))
     if grouped:
         return groups
@@ -503,26 +504,26 @@ def parse_ranges(text, page_count, grouped=False):
 # ====================================================================== comprimi
 class CompressDialog(QDialog):
     LEVELS = [
-        ("Leggera — qualità alta (immagini 150 dpi)", 150, 80),
-        ("Media — consigliata (immagini 110 dpi)", 110, 65),
-        ("Forte — file minimo (immagini 72 dpi)", 72, 45),
+        (T("Leggera — qualità alta (immagini 150 dpi)"), 150, 80),
+        (T("Media — consigliata (immagini 110 dpi)"), 110, 65),
+        (T("Forte — file minimo (immagini 72 dpi)"), 72, 45),
     ]
 
     def __init__(self, parent, size_now):
         super().__init__(parent)
-        self.setWindowTitle("Comprimi PDF")
+        self.setWindowTitle(T("Comprimi PDF"))
         self.setMinimumWidth(420)
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel(f"Dimensione attuale stimata: <b>{size_now}</b>"))
+        lay.addWidget(QLabel(T("Dimensione attuale stimata: <b>{0}</b>", size_now)))
         self.group = QButtonGroup(self)
         for i, (label, _, _) in enumerate(self.LEVELS):
             rb = QRadioButton(label)
             rb.setChecked(i == 1)
             self.group.addButton(rb, i)
             lay.addWidget(rb)
-        self.gray = QCheckBox("Converti le immagini in bianco e nero (scala di grigi)")
+        self.gray = QCheckBox(T("Converti le immagini in bianco e nero (scala di grigi)"))
         lay.addWidget(self.gray)
-        lay.addWidget(_buttons(self, "Comprimi"))
+        lay.addWidget(_buttons(self, T("Comprimi")))
 
     def values(self):
         _, dpi, quality = self.LEVELS[self.group.checkedId()]
@@ -531,7 +532,7 @@ class CompressDialog(QDialog):
 
 # ====================================================================== password
 class PasswordDialog(QDialog):
-    def __init__(self, parent=None, confirm=False, title="Password", message=""):
+    def __init__(self, parent=None, confirm=False, title=T("Password"), message=""):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.setMinimumWidth(360)
@@ -542,21 +543,21 @@ class PasswordDialog(QDialog):
             lay.addRow(lab)
         self.pw = QLineEdit()
         self.pw.setEchoMode(QLineEdit.EchoMode.Password)
-        lay.addRow("Password", self.pw)
+        lay.addRow(T("Password"), self.pw)
         self.pw2 = None
         if confirm:
             self.pw2 = QLineEdit()
             self.pw2.setEchoMode(QLineEdit.EchoMode.Password)
-            lay.addRow("Ripeti", self.pw2)
+            lay.addRow(T("Ripeti"), self.pw2)
         lay.addRow(_buttons(self, "OK"))
 
     def accept(self):
         if self.pw2 is not None:
             if len(self.pw.text()) < 4:
-                QMessageBox.warning(self, APP_TITLE, "Usa una password di almeno 4 caratteri.")
+                QMessageBox.warning(self, APP_TITLE, T("Usa una password di almeno 4 caratteri."))
                 return
             if self.pw.text() != self.pw2.text():
-                QMessageBox.warning(self, APP_TITLE, "Le due password non coincidono.")
+                QMessageBox.warning(self, APP_TITLE, T("Le due password non coincidono."))
                 return
         super().accept()
 

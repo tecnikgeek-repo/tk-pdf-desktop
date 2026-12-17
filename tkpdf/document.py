@@ -6,16 +6,17 @@ import pymupdf as fitz
 from PySide6.QtCore import QObject, Signal
 
 from tkpdf.filesave import write_file
+from tkpdf.lingua import T
 
 MAX_UNDO = 30
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff", ".webp")
 # limitazioni che l'autore può mettere a un PDF (password del proprietario)
 PERMISSIONS = (
-    (fitz.PDF_PERM_PRINT, "stampa"),
-    (fitz.PDF_PERM_MODIFY, "modifica"),
-    (fitz.PDF_PERM_COPY, "copia del testo"),
-    (fitz.PDF_PERM_ANNOTATE, "annotazioni"),
-    (fitz.PDF_PERM_FORM, "compilazione dei moduli"),
+    (fitz.PDF_PERM_PRINT, T("stampa")),
+    (fitz.PDF_PERM_MODIFY, T("modifica")),
+    (fitz.PDF_PERM_COPY, T("copia del testo")),
+    (fitz.PDF_PERM_ANNOTATE, T("annotazioni")),
+    (fitz.PDF_PERM_FORM, T("compilazione dei moduli")),
 )
 # permessi dei file salvati con password da tk-pdf
 PERMISSIONS_ALL = int(fitz.PDF_PERM_ACCESSIBILITY | fitz.PDF_PERM_PRINT | fitz.PDF_PERM_COPY
@@ -94,7 +95,7 @@ class PdfDocument(QObject):
         return bool(self._redo)
 
     def title(self):
-        return os.path.basename(self.path) if self.path else "Senza titolo.pdf"
+        return os.path.basename(self.path) if self.path else T("Senza titolo.pdf")
 
     # ------------------------------------------------------------ apertura
     @staticmethod

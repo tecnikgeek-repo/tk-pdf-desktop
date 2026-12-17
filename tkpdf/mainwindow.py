@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
 )
 
-from tkpdf import APP_TITLE, AUTHOR, VERSION, ocr, ricerca
+from tkpdf import APP_TITLE, AUTHOR, VERSION, lingua, ocr, ricerca
 from tkpdf.dialogs import (
     OPEN_FILTER, STAMPS, ColorButton, CompressDialog, MergeDialog, PasswordDialog,
     SignatureDialog, SplitDialog, StampDialog, saved_signatures,
@@ -33,11 +33,12 @@ from tkpdf.tk_licenza_qt import dentro_lo_schermo, testata_compatta
 from tkpdf.updater_ui import UpdateManager
 from tkpdf.util import IS_LINUX, IS_MAC, human_size, pix_to_qimage, qimage_to_png_bytes
 from tkpdf.viewer import TOOL_HINTS, PdfView, Tool
+from tkpdf.lingua import T
 
 RECENT_THUMB_W, RECENT_THUMB_H = 34, 44
 ZOOM_PRESETS = ["50%", "75%", "100%", "125%", "150%", "200%", "300%", "400%"]
-FIT_WIDTH = "Adatta larghezza"
-FIT_PAGE = "Pagina intera"
+FIT_WIDTH = T("Adatta larghezza")
+FIT_PAGE = T("Pagina intera")
 
 
 def _linux_appimage():
@@ -155,32 +156,32 @@ class MainWindow(QMainWindow):
         col.addWidget(self.file_label)
         h.addWidget(self._hdr_title)
 
-        b_apri = self._hbtn(":cartella: Apri", "Apri un PDF (Ctrl+O)", self.open_dialog, doc_only=False)
+        b_apri = self._hbtn(T(":cartella: Apri"), T("Apri un PDF (Ctrl+O)"), self.open_dialog, doc_only=False)
         self._wide_buttons.append((b_apri, "", ""))
         h.addWidget(b_apri)
-        self.btn_save = self._hbtn(":salva: Salva", "Salva (Ctrl+S)", self.save)
+        self.btn_save = self._hbtn(T(":salva: Salva"), T("Salva (Ctrl+S)"), self.save)
         self._wide_buttons.append((self.btn_save, "", ""))
         h.addWidget(self.btn_save)
         # su finestre strette restano le sole icone, altrimenti la finestra non si potrebbe rimpicciolire
         for text, tip, slot in (
-                (":salva_come: Salva con nome", "Salva una copia con un altro nome (Ctrl+Maiusc+S)", self.save_as),
-                (":lucchetto: Salva con password", "Salva una copia protetta da password", self.protect)):
+                (T(":salva_come: Salva con nome"), T("Salva una copia con un altro nome (Ctrl+Maiusc+S)"), self.save_as),
+                (T(":lucchetto: Salva con password"), T("Salva una copia protetta da password"), self.protect)):
             b = self._hbtn(text, tip, slot)
             self._wide_buttons.append((b, "", ""))
             h.addWidget(b)
-        b_stampa = self._hbtn(":stampa: Stampa", "Stampa (Ctrl+P)", self.print_doc)
+        b_stampa = self._hbtn(T(":stampa: Stampa"), T("Stampa (Ctrl+P)"), self.print_doc)
         self._wide_buttons.append((b_stampa, "", ""))
         h.addWidget(b_stampa)
         h.addSpacing(10)
-        self.btn_undo = self._hbtn(":annulla:", "Annulla (Ctrl+Z)", self.pdf.undo)
-        self.btn_redo = self._hbtn(":ripeti:", "Ripeti (Ctrl+Y)", self.pdf.redo)
+        self.btn_undo = self._hbtn(":annulla:", T("Annulla (Ctrl+Z)"), self.pdf.undo)
+        self.btn_redo = self._hbtn(":ripeti:", T("Ripeti (Ctrl+Y)"), self.pdf.redo)
         for b in (self.btn_undo, self.btn_redo):
             b.setIconSize(QSize(20, 20))
             h.addWidget(b)
         h.addStretch(1)
 
         # ‹ › invece di ◀ ▶: su Windows questi ultimi vengono disegnati come emoji blu
-        self._pag_prec = prev_btn = self._hbtn("‹", "Pagina precedente", lambda: self.view.go_to_page(self.view.current_page() - 1))
+        self._pag_prec = prev_btn = self._hbtn("‹", T("Pagina precedente"), lambda: self.view.go_to_page(self.view.current_page() - 1))
         prev_btn.setStyleSheet("QToolButton { font-size: 22px; padding: 0 10px 3px 10px; }")
         h.addWidget(prev_btn)
         self.page_edit = QLineEdit()
@@ -192,33 +193,33 @@ class MainWindow(QMainWindow):
         self.page_total = QLabel("/ 0")
         self.page_total.setStyleSheet("color:#cbd5e1; padding: 0 4px;")
         h.addWidget(self.page_total)
-        self._pag_succ = next_btn = self._hbtn("›", "Pagina successiva", lambda: self.view.go_to_page(self.view.current_page() + 1))
+        self._pag_succ = next_btn = self._hbtn("›", T("Pagina successiva"), lambda: self.view.go_to_page(self.view.current_page() + 1))
         next_btn.setStyleSheet("QToolButton { font-size: 22px; padding: 0 10px 3px 10px; }")
         h.addWidget(next_btn)
         h.addSpacing(10)
 
-        self._zoom_meno = self._hbtn("−", "Riduci (Ctrl+-)", lambda: self.view.set_zoom(self.view.zoom / 1.2))
+        self._zoom_meno = self._hbtn("−", T("Riduci (Ctrl+-)"), lambda: self.view.set_zoom(self.view.zoom / 1.2))
         h.addWidget(self._zoom_meno)
         self.zoom_combo = QComboBox()
         self.zoom_combo.setEditable(True)
         self.zoom_combo.addItems([FIT_WIDTH, FIT_PAGE] + ZOOM_PRESETS)
-        self.zoom_combo.setFixedWidth(168)
+        self.zoom_combo.setFixedWidth(176)
         self.zoom_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.zoom_combo.textActivated.connect(self._zoom_from_combo)
         self._doc_actions.append(self.zoom_combo)
         h.addWidget(self.zoom_combo)
-        self._zoom_piu = self._hbtn("+", "Ingrandisci (Ctrl++)", lambda: self.view.set_zoom(self.view.zoom * 1.2))
+        self._zoom_piu = self._hbtn("+", T("Ingrandisci (Ctrl++)"), lambda: self.view.set_zoom(self.view.zoom * 1.2))
         h.addWidget(self._zoom_piu)
         h.addSpacing(10)
-        h.addWidget(self._hbtn(":cerca:", "Cerca nel documento (Ctrl+F)", self.show_search))
-        self.btn_update = self._hbtn(":su: Aggiorna", "È disponibile una nuova versione di tk-pdf",
+        h.addWidget(self._hbtn(":cerca:", T("Cerca nel documento (Ctrl+F)"), self.show_search))
+        self.btn_update = self._hbtn(T(":su: Aggiorna"), T("È disponibile una nuova versione di tk-pdf"),
                                      lambda: self.updates.show_dialog(), doc_only=False)
         self.btn_update.setStyleSheet("QToolButton { background:#e11d48; color:white; border-radius:6px; padding:6px 12px; }"
                                       "QToolButton:hover { background:#be123c; }")
         self.btn_update.hide()
         h.addWidget(self.btn_update)
 
-        menu_btn = self._hbtn(":menu:", "Menu", None, doc_only=False)
+        menu_btn = self._hbtn(":menu:", T("Menu"), None, doc_only=False)
         menu_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu_btn.setStyleSheet("QToolButton::menu-indicator{image:none;} QToolButton{font-size:19px;}")
         self.main_menu = Menu(menu_btn)
@@ -236,7 +237,7 @@ class MainWindow(QMainWindow):
         h.setSpacing(2)
         self.tab_group = QButtonGroup(self)
         self.tab_group.setExclusive(True)
-        for i, name in enumerate((":occhio: Visualizza", ":evidenzia: Annota", ":firma: Firma e moduli", ":penna: Modifica testo", ":pagina: Pagine")):
+        for i, name in enumerate((T(":occhio: Visualizza"), T(":evidenzia: Annota"), T(":firma: Firma e moduli"), T(":penna: Modifica testo"), T(":pagina: Pagine"))):
             b = vesti(QPushButton(), name, GRIGIO, CHIARO)
             b.setCheckable(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -306,56 +307,56 @@ class MainWindow(QMainWindow):
         v.addWidget(self.tools_stack)
 
         # --- Visualizza
-        self.btn_thumbs = self._tbtn(":miniature: Miniature", "Mostra/nascondi le miniature", checkable=True,
+        self.btn_thumbs = self._tbtn(T(":miniature: Miniature"), T("Mostra/nascondi le miniature"), checkable=True,
                                      slot=lambda: self._toggle_thumbs())
         view_row = [
-            self._tbtn(":freccia_mouse: Seleziona", "Seleziona testo, annotazioni e campi", tool=Tool.SELECT),
-            self._tbtn(":mano: Mano", "Trascina per scorrere", tool=Tool.HAND),
+            self._tbtn(T(":freccia_mouse: Seleziona"), T("Seleziona testo, annotazioni e campi"), tool=Tool.SELECT),
+            self._tbtn(T(":mano: Mano"), T("Trascina per scorrere"), tool=Tool.HAND),
             None,
-            self._tbtn(":larghezza: Adatta larghezza", "Adatta alla larghezza (Ctrl+0)", slot=lambda: self.view.set_fit("width")),
-            self._tbtn(":pagina: Pagina intera", "Mostra la pagina intera", slot=lambda: self.view.set_fit("page")),
-            self._tbtn("100%", "Dimensione reale", slot=lambda: self.view.set_zoom(1.0)),
+            self._tbtn(T(":larghezza: Adatta larghezza"), T("Adatta alla larghezza (Ctrl+0)"), slot=lambda: self.view.set_fit("width")),
+            self._tbtn(T(":pagina: Pagina intera"), T("Mostra la pagina intera"), slot=lambda: self.view.set_fit("page")),
+            self._tbtn("100%", T("Dimensione reale"), slot=lambda: self.view.set_zoom(1.0)),
             None,
             self.btn_thumbs,
-            self._tbtn(":cerca: Cerca", "Cerca nel documento (Ctrl+F)", slot=self.show_search),
-            self._tbtn(":cartella: Cerca nei file", "Cerca un file o una parola in tutti i PDF (Ctrl+Shift+F)", slot=self.search_files),
-            self._tbtn(":copia: Copia testo", "Copia il testo selezionato (Ctrl+C)", slot=self.view.copy_selection),
+            self._tbtn(T(":cerca: Cerca"), T("Cerca nel documento (Ctrl+F)"), slot=self.show_search),
+            self._tbtn(T(":cartella: Cerca nei file"), T("Cerca un file o una parola in tutti i PDF (Ctrl+Shift+F)"), slot=self.search_files),
+            self._tbtn(T(":copia: Copia testo"), T("Copia il testo selezionato (Ctrl+C)"), slot=self.view.copy_selection),
         ]
         self.tools_stack.addWidget(self._tool_row(view_row))
 
         # --- Annota
         self.hl_color = ColorButton(self.view.markup_color[Tool.HIGHLIGHT])
-        self.hl_color.setToolTip("Colore evidenziatore")
+        self.hl_color.setToolTip(T("Colore evidenziatore"))
         self.hl_color.colorChanged.connect(lambda c: self.view.markup_color.__setitem__(Tool.HIGHLIGHT, c))
         self.draw_color = ColorButton(self.view.draw_color)
-        self.draw_color.setToolTip("Colore di penna, forme e frecce")
+        self.draw_color.setToolTip(T("Colore di penna, forme e frecce"))
         self.draw_color.colorChanged.connect(lambda c: setattr(self.view, "draw_color", c))
         self.draw_width = QDoubleSpinBox()
         self.draw_width.setRange(0.5, 20)
         self.draw_width.setSingleStep(0.5)
         self.draw_width.setValue(self.view.draw_width)
         self.draw_width.setSuffix(" pt")
-        self.draw_width.setToolTip("Spessore del tratto")
+        self.draw_width.setToolTip(T("Spessore del tratto"))
         self.draw_width.valueChanged.connect(lambda v_: setattr(self.view, "draw_width", v_))
-        self.fill_shapes = QCheckBox("Riempi")
-        self.fill_shapes.setToolTip("Riempi rettangoli ed ellissi con colore trasparente")
+        self.fill_shapes = QCheckBox(T("Riempi"))
+        self.fill_shapes.setToolTip(T("Riempi rettangoli ed ellissi con colore trasparente"))
         self.fill_shapes.toggled.connect(lambda on: setattr(self.view, "fill_shapes", on))
         annot_row = [
-            self._tbtn(":freccia_mouse:", "Seleziona / sposta annotazioni", tool=Tool.SELECT),
-            self._tbtn(":evidenzia: Evidenzia", "Evidenzia il testo", tool=Tool.HIGHLIGHT),
+            self._tbtn(":freccia_mouse:", T("Seleziona / sposta annotazioni"), tool=Tool.SELECT),
+            self._tbtn(T(":evidenzia: Evidenzia"), T("Evidenzia il testo"), tool=Tool.HIGHLIGHT),
             self.hl_color,
-            self._tbtn(":sottolinea: Sottolinea", "Sottolinea il testo", tool=Tool.UNDERLINE),
-            self._tbtn(":barra: Barra", "Barra il testo", tool=Tool.STRIKE),
+            self._tbtn(T(":sottolinea: Sottolinea"), T("Sottolinea il testo"), tool=Tool.UNDERLINE),
+            self._tbtn(T(":barra: Barra"), T("Barra il testo"), tool=Tool.STRIKE),
             None,
-            self._tbtn(":nota: Nota", "Aggiungi una nota adesiva", tool=Tool.NOTE),
-            self._tbtn(":casella: Casella di testo", "Aggiungi una casella di testo spostabile", tool=Tool.TEXTBOX),
+            self._tbtn(T(":nota: Nota"), T("Aggiungi una nota adesiva"), tool=Tool.NOTE),
+            self._tbtn(T(":casella: Casella di testo"), T("Aggiungi una casella di testo spostabile"), tool=Tool.TEXTBOX),
             None,
-            self._tbtn(":penna: Penna", "Disegno a mano libera", tool=Tool.INK),
-            self._tbtn(":rettangolo: Rettangolo", "Disegna un rettangolo", tool=Tool.RECT),
-            self._tbtn(":ellisse: Ellisse", "Disegna un'ellisse", tool=Tool.ELLIPSE),
-            self._tbtn(":freccia: Freccia", "Disegna una freccia", tool=Tool.ARROW),
+            self._tbtn(T(":penna: Penna"), T("Disegno a mano libera"), tool=Tool.INK),
+            self._tbtn(T(":rettangolo: Rettangolo"), T("Disegna un rettangolo"), tool=Tool.RECT),
+            self._tbtn(T(":ellisse: Ellisse"), T("Disegna un'ellisse"), tool=Tool.ELLIPSE),
+            self._tbtn(T(":freccia: Freccia"), T("Disegna una freccia"), tool=Tool.ARROW),
             None,
-            self._small_label("Colore"), self.draw_color, self.draw_width, self.fill_shapes,
+            self._small_label(T("Colore")), self.draw_color, self.draw_width, self.fill_shapes,
         ]
         self.tools_stack.addWidget(self._tool_row(annot_row))
 
@@ -368,56 +369,56 @@ class MainWindow(QMainWindow):
             act.setIcon(icona("timbro", color, lato=16))
             act.triggered.connect(lambda _=False, t=text, c=color: self.view.start_stamp(t, QColor(c)))
         stamp_menu.addSeparator()
-        stamp_menu.addAction(":penna: Personalizzato…", self.custom_stamp)
-        self.btn_fields = self._tbtn(":campi: Evidenzia campi", "Mostra i campi compilabili", checkable=True,
+        stamp_menu.addAction(T(":penna: Personalizzato…"), self.custom_stamp)
+        self.btn_fields = self._tbtn(T(":campi: Evidenzia campi"), T("Mostra i campi compilabili"), checkable=True,
                                      slot=lambda: self._toggle_fields())
         self.btn_fields.setChecked(True)
         sign_row = [
-            self._tbtn(":firma: Firma", "Inserisci la tua firma", menu=self.sign_menu),
-            self._tbtn(":immagine: Immagine", "Inserisci un'immagine", slot=self.insert_image),
-            self._tbtn(":timbro: Timbro", "Applica un timbro", menu=stamp_menu),
-            self._tbtn(":testo: Aggiungi testo", "Scrivi testo sulla pagina (per moduli non compilabili)", tool=Tool.ADD_TEXT),
-            self._tbtn(":spunta: Spunta", "Inserisci segni di spunta (Esc per finire)", slot=self._checkmark),
+            self._tbtn(T(":firma: Firma"), T("Inserisci la tua firma"), menu=self.sign_menu),
+            self._tbtn(T(":immagine: Immagine"), T("Inserisci un'immagine"), slot=self.insert_image),
+            self._tbtn(T(":timbro: Timbro"), T("Applica un timbro"), menu=stamp_menu),
+            self._tbtn(T(":testo: Aggiungi testo"), T("Scrivi testo sulla pagina (per moduli non compilabili)"), tool=Tool.ADD_TEXT),
+            self._tbtn(T(":spunta: Spunta"), T("Inserisci segni di spunta (Esc per finire)"), slot=self._checkmark),
             None,
-            self._tbtn(":freccia_mouse: Compila campi", "Clicca sui campi del modulo per compilarli", tool=Tool.SELECT),
+            self._tbtn(T(":freccia_mouse: Compila campi"), T("Clicca sui campi del modulo per compilarli"), tool=Tool.SELECT),
             self.btn_fields,
-            self._tbtn(":gomma: Svuota modulo", "Cancella tutti i valori dei campi", slot=self.clear_form),
-            self._tbtn(":puntina: Appiattisci", "Rende definitivi campi e annotazioni (non più modificabili)", slot=self.flatten),
+            self._tbtn(T(":gomma: Svuota modulo"), T("Cancella tutti i valori dei campi"), slot=self.clear_form),
+            self._tbtn(T(":puntina: Appiattisci"), T("Rende definitivi campi e annotazioni (non più modificabili)"), slot=self.flatten),
         ]
         self.tools_stack.addWidget(self._tool_row(sign_row))
 
         # --- Modifica testo
         edit_row = [
-            self._tbtn(":penna: Modifica testo", "Clicca su una riga per modificarla", tool=Tool.EDIT_TEXT),
-            self._tbtn(":testo: Aggiungi testo", "Scrivi nuovo testo sulla pagina", tool=Tool.ADD_TEXT),
-            self._tbtn(":gomma: Bianchetto", "Cancella un'area della pagina", tool=Tool.WHITEOUT),
-            self._tbtn(":oggetti: Oggetti", "Sposta, ridimensiona, ricolora ed elimina sfondi, riquadri, righe e immagini "
-                                    "(pagine create con «Da foto a PDF»)", tool=Tool.OBJECTS),
+            self._tbtn(T(":penna: Modifica testo"), T("Clicca su una riga per modificarla"), tool=Tool.EDIT_TEXT),
+            self._tbtn(T(":testo: Aggiungi testo"), T("Scrivi nuovo testo sulla pagina"), tool=Tool.ADD_TEXT),
+            self._tbtn(T(":gomma: Bianchetto"), T("Cancella un'area della pagina"), tool=Tool.WHITEOUT),
+            self._tbtn(T(":oggetti: Oggetti"), T("Sposta, ridimensiona, ricolora ed elimina sfondi, riquadri, righe e immagini "
+                                    "(pagine create con «Da foto a PDF»)"), tool=Tool.OBJECTS),
             None,
-            self._small_label("Funziona al meglio su PDF creati da programmi (Word, gestionali). "
-                              "Sulle scansioni usa Bianchetto + Aggiungi testo."),
+            self._small_label(T("Funziona al meglio su PDF creati da programmi (Word, gestionali). "
+                              "Sulle scansioni usa Bianchetto + Aggiungi testo.")),
         ]
         self.tools_stack.addWidget(self._tool_row(edit_row))
 
         # --- Pagine
         pages_row = [
-            self._tbtn(":ruota_sx: Ruota", "Ruota a sinistra le pagine selezionate", slot=lambda: self.rotate_pages(-90)),
-            self._tbtn(":ruota_dx: Ruota", "Ruota a destra le pagine selezionate", slot=lambda: self.rotate_pages(90)),
-            self._tbtn(":cestino: Elimina", "Elimina le pagine selezionate", slot=self.delete_pages),
-            self._tbtn(":copia: Duplica", "Duplica le pagine selezionate", slot=self.duplicate_pages),
-            self._tbtn(":piu: Pagina vuota", "Inserisci una pagina vuota dopo quella corrente", slot=self.insert_blank),
-            self._tbtn(":inserisci: Inserisci file", "Inserisci PDF o immagini dopo la pagina corrente", slot=self.insert_files),
-            self._tbtn(":foto: Da foto", "Aggiungi in fondo le foto di documenti, ritagliate e raddrizzate",
+            self._tbtn(T(":ruota_sx: Ruota"), T("Ruota a sinistra le pagine selezionate"), slot=lambda: self.rotate_pages(-90)),
+            self._tbtn(T(":ruota_dx: Ruota"), T("Ruota a destra le pagine selezionate"), slot=lambda: self.rotate_pages(90)),
+            self._tbtn(T(":cestino: Elimina"), T("Elimina le pagine selezionate"), slot=self.delete_pages),
+            self._tbtn(T(":copia: Duplica"), T("Duplica le pagine selezionate"), slot=self.duplicate_pages),
+            self._tbtn(T(":piu: Pagina vuota"), T("Inserisci una pagina vuota dopo quella corrente"), slot=self.insert_blank),
+            self._tbtn(T(":inserisci: Inserisci file"), T("Inserisci PDF o immagini dopo la pagina corrente"), slot=self.insert_files),
+            self._tbtn(T(":foto: Da foto"), T("Aggiungi in fondo le foto di documenti, ritagliate e raddrizzate"),
                        slot=self.photo_to_pdf),
             None,
-            self._tbtn(":unisci: Unisci", "Aggiungi altri PDF in fondo", slot=self.merge_dialog),
-            self._tbtn(":dividi: Dividi", "Dividi il PDF in più file", slot=self.split),
-            self._tbtn(":estrai: Estrai", "Salva le pagine selezionate in un nuovo PDF", slot=self.extract_pages),
+            self._tbtn(T(":unisci: Unisci"), T("Aggiungi altri PDF in fondo"), slot=self.merge_dialog),
+            self._tbtn(T(":dividi: Dividi"), T("Dividi il PDF in più file"), slot=self.split),
+            self._tbtn(T(":estrai: Estrai"), T("Salva le pagine selezionate in un nuovo PDF"), slot=self.extract_pages),
             None,
-            self._tbtn(":comprimi: Comprimi", "Riduci la dimensione del file", slot=self.compress),
-            self._tbtn(":lucchetto: Password", "Salva una copia protetta da password", slot=self.protect),
+            self._tbtn(T(":comprimi: Comprimi"), T("Riduci la dimensione del file"), slot=self.compress),
+            self._tbtn(T(":lucchetto: Password"), T("Salva una copia protetta da password"), slot=self.protect),
             None,
-            self._small_label("Trascina le miniature per riordinare"),
+            self._small_label(T("Trascina le miniature per riordinare")),
         ]
         self.tools_stack.addWidget(self._tool_row(pages_row))
         return w
@@ -444,35 +445,35 @@ class MainWindow(QMainWindow):
         t = QLabel(APP_TITLE)
         t.setObjectName("tkWelcomeTitle")
         c.addWidget(t, alignment=Qt.AlignmentFlag.AlignHCenter)
-        sub = QLabel("Apri, annota, firma, scansiona e modifica i tuoi PDF.\nPuoi anche trascinare qui un file.")
+        sub = QLabel(T("Apri, annota, firma, scansiona e modifica i tuoi PDF.\nPuoi anche trascinare qui un file."))
         sub.setObjectName("tkWelcomeSub")
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         c.addWidget(sub)
         c.addSpacing(8)
         btns = QHBoxLayout()
-        open_b = pulsante(":cartella: Apri PDF", CHIARO)
+        open_b = pulsante(T(":cartella: Apri PDF"), CHIARO)
         open_b.setObjectName("accent")
         open_b.setMinimumHeight(42)
         open_b.clicked.connect(self.open_dialog)
-        merge_b = pulsante(":unisci: Unisci PDF o immagini")
+        merge_b = pulsante(T(":unisci: Unisci PDF o immagini"))
         merge_b.setMinimumHeight(42)
         merge_b.clicked.connect(self.merge_dialog)
-        photo_b = pulsante(":foto: Da foto a PDF")
+        photo_b = pulsante(T(":foto: Da foto a PDF"))
         photo_b.setMinimumHeight(42)
-        photo_b.setToolTip("Trasforma le foto di documenti in un PDF: ritaglio, raddrizzamento e sfondo bianco")
+        photo_b.setToolTip(T("Trasforma le foto di documenti in un PDF: ritaglio, raddrizzamento e sfondo bianco"))
         photo_b.clicked.connect(self.photo_to_pdf)
         for b in (open_b, photo_b, merge_b):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             btns.addWidget(b)
         c.addLayout(btns)
-        find_b = pulsante(":cerca: Cerca un file o una parola nei PDF")
+        find_b = pulsante(T(":cerca: Cerca un file o una parola nei PDF"))
         find_b.setMinimumHeight(42)
-        find_b.setToolTip("Cerca nei nomi dei file e nelle parole scritte dentro, anche nelle scansioni (Ctrl+Shift+F)")
+        find_b.setToolTip(T("Cerca nei nomi dei file e nelle parole scritte dentro, anche nelle scansioni (Ctrl+Shift+F)"))
         find_b.setCursor(Qt.CursorShape.PointingHandCursor)
         find_b.clicked.connect(self.search_files)
         c.addWidget(find_b)
         c.addSpacing(10)
-        self.recent_title = QLabel("FILE RECENTI")
+        self.recent_title = QLabel(T("FILE RECENTI"))
         self.recent_title.setStyleSheet("color:#64748b; font-size:11px; font-weight:700;")
         c.addWidget(self.recent_title)
         self.recent_list = QListWidget()
@@ -483,7 +484,8 @@ class MainWindow(QMainWindow):
         self.recent_list.itemActivated.connect(lambda it: self.open_path(it.data(Qt.ItemDataRole.UserRole)))
         self.recent_list.itemClicked.connect(lambda it: self.open_path(it.data(Qt.ItemDataRole.UserRole)))
         c.addWidget(self.recent_list)
-        foot = QLabel(f"<span style='color:#94a3b8;font-size:11px'>v{VERSION} · creato da <b>{AUTHOR}</b></span>")
+        foot = QLabel(f"<span style='color:#94a3b8;font-size:11px'>v{VERSION} · "
+                      + T("creato da <b>{0}</b>", AUTHOR) + "</span>")
         c.addWidget(foot, alignment=Qt.AlignmentFlag.AlignHCenter)
         row.addWidget(card, 3)
         row.addStretch(1)
@@ -515,7 +517,7 @@ class MainWindow(QMainWindow):
         s = QHBoxLayout(self.search_bar)
         s.setContentsMargins(12, 6, 12, 6)
         self.search_edit = QLineEdit()
-        self.search_edit.setPlaceholderText("Cerca nel documento…")
+        self.search_edit.setPlaceholderText(T("Cerca nel documento…"))
         self.search_edit.setMaximumWidth(360)
         self.search_edit.returnPressed.connect(lambda: self._search_step(1))
         self._search_timer = QTimer(self)
@@ -538,8 +540,8 @@ class MainWindow(QMainWindow):
             b.setFixedWidth(40)
             s.addWidget(b)
         s.addWidget(self.search_count)
-        self.search_ocr = pulsante(":casella: Leggi le scritte delle foto")
-        self.search_ocr.setToolTip("Ci sono pagine fotografate: legge le scritte, così si possono cercare")
+        self.search_ocr = pulsante(T(":casella: Leggi le scritte delle foto"))
+        self.search_ocr.setToolTip(T("Ci sono pagine fotografate: legge le scritte, così si possono cercare"))
         self.search_ocr.clicked.connect(self.make_searchable)
         self.search_ocr.hide()
         s.addWidget(self.search_ocr)
@@ -609,7 +611,7 @@ class MainWindow(QMainWindow):
         if is_open:
             name = self.pdf.title()
             self.setWindowTitle(f"{'● ' if self.pdf.dirty else ''}{name} — {APP_TITLE}")
-            lock = " · protetto" if self.pdf.password else ""
+            lock = " · " + T("protetto") if self.pdf.password else ""
             self.file_label.setText(f"{'● ' if self.pdf.dirty else ''}{name}{lock}")
         else:
             self.setWindowTitle(APP_TITLE)
@@ -623,7 +625,7 @@ class MainWindow(QMainWindow):
         self.page_total.setText(f"/ {n}")
         if not self.page_edit.hasFocus():
             self.page_edit.setText(str(cur) if n else "")
-        self.status_page.setText(f"Pagina {cur} di {n}   ·   {round(self.view.zoom * 100)}%" if n else "")
+        self.status_page.setText(T("Pagina {0} di {1}   ·   {2}%", cur, n, round(self.view.zoom * 100)) if n else "")
 
     def _on_page_changed(self, pno):
         self.thumbs.set_current(pno)
@@ -712,38 +714,52 @@ class MainWindow(QMainWindow):
         m = self.main_menu
         m.clear()
         is_open = self.pdf.is_open
-        m.addAction(":cartella: Apri…\tCtrl+O", self.open_dialog)
+        m.addAction(T(":cartella: Apri…\tCtrl+O"), self.open_dialog)
         recent = self._recent()
         if recent:
-            sub = m.addMenu(":orologio: Recenti")
+            sub = m.addMenu(T(":orologio: Recenti"))
             for path in recent:
                 sub.addAction(os.path.basename(path), lambda p=path: self.open_path(p)).setToolTip(path)
-        m.addAction(":cerca: Cerca nei file…\tCtrl+Shift+F", self.search_files)
-        m.addAction(":unisci: Unisci PDF o immagini…", self.merge_dialog)
-        m.addAction(":foto: Da foto a PDF…", self.photo_to_pdf)
+        m.addAction(T(":cerca: Cerca nei file…\tCtrl+Shift+F"), self.search_files)
+        m.addAction(T(":unisci: Unisci PDF o immagini…"), self.merge_dialog)
+        m.addAction(T(":foto: Da foto a PDF…"), self.photo_to_pdf)
         m.addSeparator()
-        for text, slot, need in ((":salva: Salva\tCtrl+S", self.save, True),
-                                 (":salva_come: Salva con nome…\tCtrl+Shift+S", self.save_as, True),
-                                 (":lucchetto: Salva con password…", self.protect, True)):
+        for text, slot, need in ((T(":salva: Salva\tCtrl+S"), self.save, True),
+                                 (T(":salva_come: Salva con nome…\tCtrl+Shift+S"), self.save_as, True),
+                                 (T(":lucchetto: Salva con password…"), self.protect, True)):
             m.addAction(text, slot).setEnabled(is_open)
         if is_open and self.pdf.password:
-            m.addAction(":aperto: Rimuovi password", self.remove_password)
-        m.addAction(":stampa: Stampa…\tCtrl+P", self.print_doc).setEnabled(is_open)
+            m.addAction(T(":aperto: Rimuovi password"), self.remove_password)
+        m.addAction(T(":stampa: Stampa…\tCtrl+P"), self.print_doc).setEnabled(is_open)
         if self._renamed_save:
-            m.addAction(":aiuto: Perché il file viene salvato con un altro nome?", self.show_protection_help)
-        m.addAction(":cartella: Mostra nella cartella", self.show_in_folder).setEnabled(bool(is_open and self.pdf.path))
-        m.addAction(":chiudi: Chiudi documento\tCtrl+W", self.close_document).setEnabled(is_open)
+            m.addAction(T(":aiuto: Perché il file viene salvato con un altro nome?"), self.show_protection_help)
+        m.addAction(T(":cartella: Mostra nella cartella"), self.show_in_folder).setEnabled(bool(is_open and self.pdf.path))
+        m.addAction(T(":chiudi: Chiudi documento\tCtrl+W"), self.close_document).setEnabled(is_open)
         m.addSeparator()
         if sys.platform == "win32" or (IS_LINUX and _linux_appimage()):
-            m.addAction(":puntina: Usa tk-pdf per aprire i PDF…", self.make_default)
+            m.addAction(T(":puntina: Usa tk-pdf per aprire i PDF…"), self.make_default)
         if not da_store():
-            m.addAction(":aggiorna: Cerca aggiornamenti…", lambda: self.updates.check(manual=True))
-        m.addAction(":info: Informazioni", self.show_about)
+            m.addAction(T(":aggiorna: Cerca aggiornamenti…"), lambda: self.updates.check(manual=True))
+        sub = m.addMenu(T(":lingua: Lingua"))
+        attuale = lingua.scelta()
+        for codice, nome in (("auto", T("Automatica")),) + lingua.LINGUE:
+            a = sub.addAction(nome, lambda c=codice: self._set_language(c))
+            a.setCheckable(True)
+            a.setChecked(codice == attuale)
+        m.addAction(T(":info: Informazioni"), self.show_about)
         if IS_MAC:
             for a in m.actions():
                 a.setText(shortcut_text(a.text()))
 
     # ================================================================ file
+    def _set_language(self, codice):
+        if codice == lingua.scelta():
+            return
+        lingua.scegli(codice)
+        # il messaggio nella lingua appena scelta, così lo capisce chi l'ha scelta
+        QMessageBox.information(self, APP_TITLE, lingua.in_lingua(
+            "La lingua cambia alla prossima apertura di tk-pdf.", lingua.effettiva(codice)))
+
     def show_about(self):
         """Informazioni: finestra comune a tutti i software TK (libreria), colore di tk-pdf."""
         from PySide6.QtGui import QDesktopServices, QPixmap
@@ -751,18 +767,18 @@ class MainWindow(QMainWindow):
         from tkpdf.icon import render_icon
         from tkpdf.tk_licenza_qt import InformazioniDialog
         from tkpdf.util import app_data_dir
-        font = QCheckBox("Scarica da Google Fonts i caratteri mancanti")
+        font = QCheckBox(T("Scarica da Google Fonts i caratteri mancanti"))
         font.setChecked(webfonts.consent() is True)
         font.toggled.connect(webfonts.set_consent)
         InformazioniDialog(
-            pro.licenza(), APP_TITLE, VERSION, "Lettore ed editor PDF: leggi, annota, firma e modifica i PDF.",
+            pro.licenza(), APP_TITLE, VERSION, T("Lettore ed editor PDF: leggi, annota, firma e modifica i PDF."),
             QPixmap.fromImage(render_icon(136)), "#e11d48",
-            dati=[("I tuoi dati", app_data_dir(), "Firme salvate e impostazioni restano su questo computer.")],
+            dati=[(T("I tuoi dati"), app_data_dir(), T("Firme salvate e impostazioni restano su questo computer."))],
             url_sorgente=pro.URL_SORGENTE, cartella_licenze=pro.cartella_licenze(),
             su_aggiornamenti=None if da_store() else lambda: self.updates.check(manual=True),
-            caselle=[(font, "Solo quando riscrivi un testo con un carattere che manca nel PDF. Google riceve "
-                            "l'indirizzo IP e il nome del font; senza, si usa un font simile.")],
-            altrove=("C'è anche per Android e iPhone", "https://pietrodefilippis.it/app/"),
+            caselle=[(font, T("Solo quando riscrivi un testo con un carattere che manca nel PDF. Google riceve "
+                            "l'indirizzo IP e il nome del font; senza, si usa un font simile."))],
+            altrove=(T("C'è anche per Android e iPhone"), "https://pietrodefilippis.it/app/"),
             parent=self).exec()
 
     def _recent(self):
@@ -828,13 +844,13 @@ class MainWindow(QMainWindow):
         return self.settings.value("last_dir", os.path.join(os.path.expanduser("~"), "Documents"))
 
     def open_dialog(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Apri PDF", self._last_dir(), OPEN_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, T("Apri PDF"), self._last_dir(), OPEN_FILTER)
         if path:
             self.open_path(path)
 
     def open_path(self, path):
         if not path or not os.path.exists(path):
-            QMessageBox.warning(self, APP_TITLE, "Il file non esiste più.")
+            QMessageBox.warning(self, APP_TITLE, T("Il file non esiste più."))
             return
         if not self.maybe_save():
             return
@@ -847,15 +863,15 @@ class MainWindow(QMainWindow):
                 break
             except PasswordRequired:
                 QApplication.restoreOverrideCursor()
-                dlg = PasswordDialog(self, title="Documento protetto",
-                                     message=f"«{os.path.basename(path)}» è protetto da password." +
-                                             ("\nPassword errata, riprova." if password else ""))
+                dlg = PasswordDialog(self, title=T("Documento protetto"),
+                                     message=T("«{0}» è protetto da password.", os.path.basename(path)) +
+                                             (T("\nPassword errata, riprova.") if password else ""))
                 if not dlg.exec():
                     return
                 password = dlg.password()
             except Exception as exc:
                 QApplication.restoreOverrideCursor()
-                QMessageBox.critical(self, APP_TITLE, frase_errore("Impossibile aprire il file.", exc))
+                QMessageBox.critical(self, APP_TITLE, frase_errore(T("Impossibile aprire il file."), exc))
                 return
             finally:
                 if QApplication.overrideCursor():
@@ -868,7 +884,7 @@ class MainWindow(QMainWindow):
         self.update_state()
         if self.pdf.doc.is_form_pdf:
             self._set_tab(2)
-            self.show_message("Questo PDF contiene campi compilabili: clicca su un campo per scriverci")
+            self.show_message(T("Questo PDF contiene campi compilabili: clicca su un campo per scriverci"))
         QTimer.singleShot(0, self._warn_on_open)
 
     def _warn_on_open(self):
@@ -877,21 +893,21 @@ class MainWindow(QMainWindow):
             return
         notes = []
         if self.pdf.signed_path:
-            notes.append("Contiene <b>firme digitali</b>: se salvi sopra l'originale non saranno più valide. "
-                         "Per conservarle salva le modifiche con «Salva con nome».")
+            notes.append(T("Contiene <b>firme digitali</b>: se salvi sopra l'originale non saranno più valide. "
+                         "Per conservarle salva le modifiche con «Salva con nome»."))
         if self.pdf.restrictions:
-            notes.append("L'autore ha limitato: <b>" + ", ".join(self.pdf.restrictions) + "</b>. "
-                         "tk-pdf non applica queste limitazioni e il file salvato non le avrà più: "
-                         "rispetta la volontà dell'autore e i diritti sul documento.")
+            notes.append(T("L'autore ha limitato: <b>{0}</b>. tk-pdf non applica queste limitazioni e il "
+                           "file salvato non le avrà più: rispetta la volontà dell'autore e i diritti sul "
+                           "documento.", ', '.join(self.pdf.restrictions)))
         if not notes:
             return
         box = QMessageBox(self)
         box.setWindowTitle(APP_TITLE)
         box.setIcon(QMessageBox.Icon.Information)
-        box.setText(f"Prima di modificare «{self.pdf.title()}»")
+        box.setText(T("Prima di modificare «{0}»", self.pdf.title()))
         box.setTextFormat(Qt.TextFormat.RichText)
         box.setInformativeText("<br><br>".join(notes))
-        box.addButton("Ho capito", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(T("Ho capito"), QMessageBox.ButtonRole.AcceptRole)
         box.exec()
 
     def _file_bytes(self, path):
@@ -900,8 +916,8 @@ class MainWindow(QMainWindow):
             try:
                 return PdfDocument.file_to_pdf_bytes(path, password)
             except PasswordRequired:
-                dlg = PasswordDialog(self, title="Documento protetto",
-                                     message=f"«{os.path.basename(path)}» è protetto da password.")
+                dlg = PasswordDialog(self, title=T("Documento protetto"),
+                                     message=T("«{0}» è protetto da password.", os.path.basename(path)))
                 if not dlg.exec():
                     return None
                 password = dlg.password()
@@ -912,10 +928,10 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(APP_TITLE)
         box.setIcon(QMessageBox.Icon.Question)
-        box.setText(f"Vuoi salvare le modifiche a «{self.pdf.title()}»?")
-        save = box.addButton("Salva", QMessageBox.ButtonRole.AcceptRole)
-        discard = box.addButton("Non salvare", QMessageBox.ButtonRole.DestructiveRole)
-        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        box.setText(T("Vuoi salvare le modifiche a «{0}»?", self.pdf.title()))
+        save = box.addButton(T("Salva"), QMessageBox.ButtonRole.AcceptRole)
+        discard = box.addButton(T("Non salvare"), QMessageBox.ButtonRole.DestructiveRole)
+        box.addButton(T("Annulla"), QMessageBox.ButtonRole.RejectRole)
         box.exec()
         if box.clickedButton() is save:
             return self.save()
@@ -934,7 +950,7 @@ class MainWindow(QMainWindow):
         if not isinstance(password, str):
             password = None   # dai pulsanti e dal menu arriva «checked» (False): la password attuale resta
         base = suggested or self.pdf.path or os.path.join(self._last_dir(), self.pdf.title())
-        path, _ = QFileDialog.getSaveFileName(self, "Salva PDF", base, "PDF (*.pdf)")
+        path, _ = QFileDialog.getSaveFileName(self, T("Salva PDF"), base, "PDF (*.pdf)")
         if not path:
             return False
         if not path.lower().endswith(".pdf"):
@@ -949,12 +965,12 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(APP_TITLE)
         box.setIcon(QMessageBox.Icon.Warning)
-        box.setText("Questo PDF contiene firme digitali.")
-        box.setInformativeText("Se lo salvi sopra l'originale, le firme digitali non saranno più valide. "
-                               "Con «Salva con nome» le modifiche vanno in una copia e l'originale firmato resta intatto.")
-        other = box.addButton("Salva con nome…", QMessageBox.ButtonRole.AcceptRole)
-        over = box.addButton("Sovrascrivi comunque", QMessageBox.ButtonRole.DestructiveRole)
-        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        box.setText(T("Questo PDF contiene firme digitali."))
+        box.setInformativeText(T("Se lo salvi sopra l'originale, le firme digitali non saranno più valide. "
+                               "Con «Salva con nome» le modifiche vanno in una copia e l'originale firmato resta intatto."))
+        other = box.addButton(T("Salva con nome…"), QMessageBox.ButtonRole.AcceptRole)
+        over = box.addButton(T("Sovrascrivi comunque"), QMessageBox.ButtonRole.DestructiveRole)
+        box.addButton(T("Annulla"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(other)
         box.exec()
         if box.clickedButton() is other:
@@ -969,12 +985,12 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(APP_TITLE)
         box.setIcon(QMessageBox.Icon.Question)
-        box.setText(f"«{os.path.basename(path)}» è in sola lettura.")
-        box.setInformativeText("Vuoi salvare le modifiche in una copia accanto all'originale, oppure togliere la "
-                               "sola lettura e sovrascriverlo? (dopo il salvataggio la sola lettura viene rimessa)")
-        copy_b = box.addButton("Salva una copia", QMessageBox.ButtonRole.AcceptRole)
-        over_b = box.addButton("Sovrascrivi", QMessageBox.ButtonRole.DestructiveRole)
-        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        box.setText(T("«{0}» è in sola lettura.", os.path.basename(path)))
+        box.setInformativeText(T("Vuoi salvare le modifiche in una copia accanto all'originale, oppure togliere la "
+                               "sola lettura e sovrascriverlo? (dopo il salvataggio la sola lettura viene rimessa)"))
+        copy_b = box.addButton(T("Salva una copia"), QMessageBox.ButtonRole.AcceptRole)
+        over_b = box.addButton(T("Sovrascrivi"), QMessageBox.ButtonRole.DestructiveRole)
+        box.addButton(T("Annulla"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(copy_b)
         box.exec()
         return {copy_b: "copy", over_b: "overwrite"}.get(box.clickedButton(), "cancel")
@@ -999,7 +1015,7 @@ class MainWindow(QMainWindow):
             return False
         except (SaveError, PermissionError) as exc:
             QApplication.restoreOverrideCursor()
-            err = exc if isinstance(exc, SaveError) else SaveError(frase_errore("Impossibile salvare il file.", exc))
+            err = exc if isinstance(exc, SaveError) else SaveError(frase_errore(T("Impossibile salvare il file."), exc))
             # il file esistente è protetto, ma creare un file nuovo di solito si può
             if allow_copy:
                 if not self._save_copy(path, password, err):
@@ -1010,12 +1026,12 @@ class MainWindow(QMainWindow):
                 return True
             return self._save_failed(err, path, password)
         except Exception as exc:
-            QMessageBox.critical(self, APP_TITLE, frase_errore("Errore durante il salvataggio.", exc))
+            QMessageBox.critical(self, APP_TITLE, frase_errore(T("Errore durante il salvataggio."), exc))
             return False
         finally:
             QApplication.restoreOverrideCursor()
         self._saved(path, size)
-        self.show_message(f"Salvato: {os.path.basename(path)} ({human_size(size)})")
+        self.show_message(T("Salvato: {0} ({1})", os.path.basename(path), human_size(size)))
         return True
 
     def _save_copy(self, path, password, err=None):
@@ -1027,13 +1043,12 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QApplication.restoreOverrideCursor()
             if not isinstance(err, SaveError):
-                err = exc if isinstance(exc, SaveError) else SaveError(frase_errore("Impossibile salvare il file.", exc))
+                err = exc if isinstance(exc, SaveError) else SaveError(frase_errore(T("Impossibile salvare il file."), exc))
             self._save_failed(err, path, password)
             return False
         QApplication.restoreOverrideCursor()
         self._saved(copy, size)
-        self.show_message(f"«{os.path.basename(path)}» non si lascia modificare: "
-                          f"salvato come «{os.path.basename(copy)}»")
+        self.show_message(T("«{0}» non si lascia modificare: salvato come «{1}»", os.path.basename(path), os.path.basename(copy)))
         return True
 
     def show_protection_help(self):
@@ -1048,9 +1063,9 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(APP_TITLE)
         box.setIcon(QMessageBox.Icon.Information)
-        box.setText("Il file è stato salvato con un altro nome")
+        box.setText(T("Il file è stato salvato con un altro nome"))
         box.setInformativeText(text)
-        box.addButton("Ho capito", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(T("Ho capito"), QMessageBox.ButtonRole.AcceptRole)
         box.exec()
 
     def _saved(self, path, size):
@@ -1063,11 +1078,11 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(APP_TITLE)
         box.setIcon(QMessageBox.Icon.Warning)
-        box.setText(f"Non sono riuscito a salvare «{os.path.basename(path)}».")
+        box.setText(T("Non sono riuscito a salvare «{0}».", os.path.basename(path)))
         box.setInformativeText(str(exc))
-        retry = box.addButton("Riprova", QMessageBox.ButtonRole.AcceptRole) if exc.can_retry else None
-        other = box.addButton("Salva con nome…", QMessageBox.ButtonRole.ActionRole)
-        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        retry = box.addButton(T("Riprova"), QMessageBox.ButtonRole.AcceptRole) if exc.can_retry else None
+        other = box.addButton(T("Salva con nome…"), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(T("Annulla"), QMessageBox.ButtonRole.RejectRole)
         box.exec()
         if retry is not None and box.clickedButton() is retry:
             return self._save_to(path, password, allow_copy=False)
@@ -1078,13 +1093,13 @@ class MainWindow(QMainWindow):
     def protect(self):
         if not self.pdf.is_open:
             return
-        dlg = PasswordDialog(self, confirm=True, title="Proteggi con password",
-                             message="Chi apre il file dovrà inserire questa password.")
+        dlg = PasswordDialog(self, confirm=True, title=T("Proteggi con password"),
+                             message=T("Chi apre il file dovrà inserire questa password."))
         if dlg.exec():
             self.save_as(password=dlg.password())
 
     def remove_password(self):
-        if self.pdf.path and QMessageBox.question(self, APP_TITLE, "Salvare il file senza password?") == \
+        if self.pdf.path and QMessageBox.question(self, APP_TITLE, T("Salvare il file senza password?")) == \
                 QMessageBox.StandardButton.Yes:
             self._save_to(self.pdf.path, "")
 
@@ -1104,17 +1119,17 @@ class MainWindow(QMainWindow):
             # Linux: la voce nel menu dichiara i PDF (MimeType) e xdg-mime la rende predefinita, senza altri passaggi
             from tkpdf.util import linux_default_pdf
             if linux_default_pdf():
-                QMessageBox.information(self, APP_TITLE, "Fatto: i file PDF ora si aprono con tk-pdf.")
+                QMessageBox.information(self, APP_TITLE, T("Fatto: i file PDF ora si aprono con tk-pdf."))
             else:
-                QMessageBox.warning(self, APP_TITLE, "Non sono riuscito a impostare tk-pdf come programma per i PDF.\n\n"
+                QMessageBox.warning(self, APP_TITLE, T("Non sono riuscito a impostare tk-pdf come programma per i PDF.\n\n"
                                     "Fallo a mano: tasto destro su un PDF → «Apri con» → scegli tk-pdf e "
-                                    "attiva «Usa sempre».")
+                                    "attiva «Usa sempre»."))
             return
         if da_store():
             # i PDF li dichiara il pacchetto: resta solo da sceglierlo nelle Impostazioni di Windows
             QMessageBox.information(self, APP_TITLE,
-                                    "Nella finestra che si apre clicca su «.pdf» e scegli tk-pdf (Windows non permette "
-                                    "alle app di impostarsi da sole come predefinite).")
+                                    T("Nella finestra che si apre clicca su «.pdf» e scegli tk-pdf (Windows non permette "
+                                    "alle app di impostarsi da sole come predefinite)."))
             if not QDesktopServices.openUrl(QUrl(f"ms-settings:defaultapps?registeredAUMID={id_app()}")):
                 QDesktopServices.openUrl(QUrl("ms-settings:defaultapps"))
             return
@@ -1122,11 +1137,11 @@ class MainWindow(QMainWindow):
             from tkpdf.winreg_assoc import register
             register()
         except Exception as exc:
-            QMessageBox.warning(self, APP_TITLE, frase_errore("Registrazione non riuscita.", exc))
+            QMessageBox.warning(self, APP_TITLE, frase_errore(T("Registrazione non riuscita."), exc))
             return
         QMessageBox.information(self, APP_TITLE,
-                                "tk-pdf è registrato per i file PDF.\n\nNella finestra che si apre clicca su «.pdf» "
-                                "e scegli tk-pdf (Windows non permette alle app di impostarsi da sole come predefinite).")
+                                T("tk-pdf è registrato per i file PDF.\n\nNella finestra che si apre clicca su «.pdf» "
+                                "e scegli tk-pdf (Windows non permette alle app di impostarsi da sole come predefinite)."))
         # pagina di tk-pdf in Impostazioni → App predefinite (Windows 11); se non supportata, elenco generale
         if not QDesktopServices.openUrl(QUrl("ms-settings:defaultapps?registeredAppUser=TK%20PDF")):
             QDesktopServices.openUrl(QUrl("ms-settings:defaultapps"))
@@ -1149,10 +1164,10 @@ class MainWindow(QMainWindow):
             return
         box = QMessageBox(self)
         box.setWindowTitle(APP_TITLE)
-        box.setText("Cosa vuoi fare con i file trascinati?")
-        open_b = box.addButton("Apri", QMessageBox.ButtonRole.AcceptRole) if len(paths) == 1 else None
-        add_b = box.addButton("Aggiungi in fondo", QMessageBox.ButtonRole.ActionRole)
-        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        box.setText(T("Cosa vuoi fare con i file trascinati?"))
+        open_b = box.addButton(T("Apri"), QMessageBox.ButtonRole.AcceptRole) if len(paths) == 1 else None
+        add_b = box.addButton(T("Aggiungi in fondo"), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(T("Annulla"), QMessageBox.ButtonRole.RejectRole)
         box.exec()
         if open_b is not None and box.clickedButton() is open_b:
             self.open_path(paths[0])
@@ -1161,7 +1176,7 @@ class MainWindow(QMainWindow):
 
     def show_update_button(self, version):
         if version:
-            vesti(self.btn_update, f":su: Aggiorna a {version}", CHIARO)
+            vesti(self.btn_update, T(":su: Aggiorna a {0}", version), CHIARO)
             self.btn_update.show()
         else:
             self.btn_update.hide()
@@ -1194,14 +1209,14 @@ class MainWindow(QMainWindow):
         if not pages:
             self.search_ocr.hide()
             return
-        progress = QProgressDialog("Leggo le scritte…", "Annulla", 0, len(pages), self)
+        progress = QProgressDialog(T("Leggo le scritte…"), T("Annulla"), 0, len(pages), self)
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
         found = {}
         try:
             for n, pno in enumerate(pages):
                 progress.setValue(n)
-                progress.setLabelText(f"Leggo la pagina {pno + 1} di {self.pdf.page_count}…")
+                progress.setLabelText(T("Leggo la pagina {0} di {1}…", pno + 1, self.pdf.page_count))
                 QApplication.processEvents()
                 if progress.wasCanceled():
                     return
@@ -1214,15 +1229,15 @@ class MainWindow(QMainWindow):
                     for pno, (lines, w, h) in found.items():
                         ricerca.scrivi_strato(self.pdf.doc[pno], lines, w, h)
         except Exception as exc:
-            QMessageBox.critical(self, APP_TITLE, frase_errore("Lettura delle scritte non riuscita.", exc))
+            QMessageBox.critical(self, APP_TITLE, frase_errore(T("Lettura delle scritte non riuscita."), exc))
             return
         finally:
             progress.close()
         self.search_ocr.hide()
         if not found:
-            self.show_message("Nelle pagine fotografate non ho trovato scritte")
+            self.show_message(T("Nelle pagine fotografate non ho trovato scritte"))
             return
-        self.show_message("Ora puoi cercare le parole · ricordati di salvare")
+        self.show_message(T("Ora puoi cercare le parole · ricordati di salvare"))
         self._run_search()
 
     def search_files(self):
@@ -1272,7 +1287,7 @@ class MainWindow(QMainWindow):
             total = self.view.search(text)
         finally:
             QApplication.restoreOverrideCursor()
-        self.search_count.setText("" if not text else (f"{total} risultati" if total else "Nessun risultato"))
+        self.search_count.setText("" if not text else (T("{0} risultati", total) if total else T("Nessun risultato")))
         if total:
             self._search_step(1)
 
@@ -1295,7 +1310,7 @@ class MainWindow(QMainWindow):
             btn.setIcon(QIcon(path))
             btn.setIconSize(QSize(170, 56))
             btn.setAutoRaise(True)
-            btn.setToolTip("Usa questa firma")
+            btn.setToolTip(T("Usa questa firma"))
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setStyleSheet("QToolButton{background:white;border:1px solid #e2e8f0;border-radius:6px;padding:6px;margin:3px 6px;}"
                               "QToolButton:hover{border-color:#e11d48;}")
@@ -1305,11 +1320,11 @@ class MainWindow(QMainWindow):
             m.addAction(wa)
         if files:
             m.addSeparator()
-        m.addAction(":piu: Nuova firma…", self.new_signature)
+        m.addAction(T(":piu: Nuova firma…"), self.new_signature)
         if files:
-            sub = m.addMenu(":cestino: Elimina firma salvata")
+            sub = m.addMenu(T(":cestino: Elimina firma salvata"))
             for i, path in enumerate(files):
-                sub.addAction(QIcon(path), f"Firma {i + 1}", lambda p=path: self._delete_signature(p))
+                sub.addAction(QIcon(path), T("Firma {0}", i + 1), lambda p=path: self._delete_signature(p))
 
     def use_signature_file(self, path):
         img = QImage(path)
@@ -1327,20 +1342,20 @@ class MainWindow(QMainWindow):
                 self.view.start_image_placement(img, qimage_to_png_bytes(img), kind="signature")
 
     def _delete_signature(self, path):
-        if QMessageBox.question(self, APP_TITLE, "Eliminare questa firma salvata?") == QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, APP_TITLE, T("Eliminare questa firma salvata?")) == QMessageBox.StandardButton.Yes:
             try:
                 os.remove(path)
             except OSError:
                 pass
 
     def insert_image(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Inserisci immagine", self._last_dir(),
-                                              "Immagini (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff)")
+        path, _ = QFileDialog.getOpenFileName(self, T("Inserisci immagine"), self._last_dir(),
+                                              T("Immagini (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff)"))
         if not path:
             return
         img = QImage(path)
         if img.isNull():
-            QMessageBox.warning(self, APP_TITLE, "Immagine non valida.")
+            QMessageBox.warning(self, APP_TITLE, T("Immagine non valida."))
             return
         if path.lower().endswith((".png", ".jpg", ".jpeg")):
             with open(path, "rb") as fh:
@@ -1369,9 +1384,9 @@ class MainWindow(QMainWindow):
     # ================================================================ moduli
     def clear_form(self):
         if not self.pdf.is_open or not self.pdf.doc.is_form_pdf:
-            QMessageBox.information(self, APP_TITLE, "Questo PDF non contiene campi compilabili.")
+            QMessageBox.information(self, APP_TITLE, T("Questo PDF non contiene campi compilabili."))
             return
-        if QMessageBox.question(self, APP_TITLE, "Cancellare i valori di tutti i campi del modulo?") != \
+        if QMessageBox.question(self, APP_TITLE, T("Cancellare i valori di tutti i campi del modulo?")) != \
                 QMessageBox.StandardButton.Yes:
             return
         with self.pdf.edit():
@@ -1388,18 +1403,18 @@ class MainWindow(QMainWindow):
                         w.update()
                     except Exception:
                         pass
-        self.show_message("Modulo svuotato")
+        self.show_message(T("Modulo svuotato"))
 
     def flatten(self):
         if not self.pdf.is_open:
             return
         if QMessageBox.question(self, APP_TITLE,
-                                "Appiattire il documento?\n\nCampi compilati, annotazioni, note e timbri diventeranno "
-                                "parte fissa della pagina e non saranno più modificabili.") != QMessageBox.StandardButton.Yes:
+                                T("Appiattire il documento?\n\nCampi compilati, annotazioni, note e timbri diventeranno "
+                                "parte fissa della pagina e non saranno più modificabili.")) != QMessageBox.StandardButton.Yes:
             return
         with self.pdf.edit(structure=True):
             self.pdf.doc.bake(annots=True, widgets=True)
-        self.show_message("Documento appiattito")
+        self.show_message(T("Documento appiattito"))
 
     # ================================================================ pagine
     def _selected_pages(self):
@@ -1414,16 +1429,16 @@ class MainWindow(QMainWindow):
             self.thumbs.setCurrentItem(item)
         n = len(self._selected_pages())
         m = Menu(self)
-        label = f"{n} pagine" if n > 1 else "pagina"
-        m.addAction(f":ruota_dx: Ruota a destra ({label})", lambda: self.rotate_pages(90))
-        m.addAction(f":ruota_sx: Ruota a sinistra ({label})", lambda: self.rotate_pages(-90))
-        m.addAction(f":copia: Duplica ({label})", self.duplicate_pages)
-        m.addAction(f":estrai: Estrai in un nuovo PDF ({label})", self.extract_pages)
+        label = T("{0} pagine", n) if n > 1 else T("pagina")
+        m.addAction(T(":ruota_dx: Ruota a destra ({0})", label), lambda: self.rotate_pages(90))
+        m.addAction(T(":ruota_sx: Ruota a sinistra ({0})", label), lambda: self.rotate_pages(-90))
+        m.addAction(T(":copia: Duplica ({0})", label), self.duplicate_pages)
+        m.addAction(T(":estrai: Estrai in un nuovo PDF ({0})", label), self.extract_pages)
         m.addSeparator()
-        m.addAction(":piu: Inserisci pagina vuota dopo", self.insert_blank)
-        m.addAction(":inserisci: Inserisci file dopo…", self.insert_files)
+        m.addAction(T(":piu: Inserisci pagina vuota dopo"), self.insert_blank)
+        m.addAction(T(":inserisci: Inserisci file dopo…"), self.insert_files)
         m.addSeparator()
-        m.addAction(f":cestino: Elimina ({label})", self.delete_pages)
+        m.addAction(T(":cestino: Elimina ({0})", label), self.delete_pages)
         m.exec(self.thumbs.viewport().mapToGlobal(pos))
 
     def rotate_pages(self, delta):
@@ -1441,15 +1456,15 @@ class MainWindow(QMainWindow):
             return
         pages = self._selected_pages()
         if len(pages) >= self.pdf.page_count:
-            QMessageBox.warning(self, APP_TITLE, "Non puoi eliminare tutte le pagine del documento.")
+            QMessageBox.warning(self, APP_TITLE, T("Non puoi eliminare tutte le pagine del documento."))
             return
-        text = f"Eliminare {len(pages)} pagine?" if len(pages) > 1 else f"Eliminare la pagina {pages[0] + 1}?"
+        text = T("Eliminare {0} pagine?", len(pages)) if len(pages) > 1 else T("Eliminare la pagina {0}?", pages[0] + 1)
         if QMessageBox.question(self, APP_TITLE, text) != QMessageBox.StandardButton.Yes:
             return
         keep = [i for i in range(self.pdf.page_count) if i not in set(pages)]
         with self.pdf.edit(structure=True):
             self.pdf.doc.select(keep)
-        self.show_message("Pagine eliminate")
+        self.show_message(T("Pagine eliminate"))
 
     def duplicate_pages(self):
         if not self.pdf.is_open:
@@ -1458,7 +1473,7 @@ class MainWindow(QMainWindow):
         with self.pdf.edit(structure=True):
             for p in sorted(pages, reverse=True):
                 self.pdf.doc.fullcopy_page(p, p + 1)
-        self.show_message("Pagine duplicate")
+        self.show_message(T("Pagine duplicate"))
 
     def insert_blank(self):
         if not self.pdf.is_open:
@@ -1472,7 +1487,7 @@ class MainWindow(QMainWindow):
     def insert_files(self):
         if not self.pdf.is_open:
             return
-        files, _ = QFileDialog.getOpenFileNames(self, "Inserisci file", self._last_dir(), OPEN_FILTER)
+        files, _ = QFileDialog.getOpenFileNames(self, T("Inserisci file"), self._last_dir(), OPEN_FILTER)
         if not files:
             return
         pos = self.view.current_page() + 1
@@ -1485,12 +1500,12 @@ class MainWindow(QMainWindow):
                 self.pdf.doc.insert_pdf(src, start_at=pos)
                 pos += src.page_count
                 src.close()
-        self.show_message(f"Inseriti {len(files)} file")
+        self.show_message(T("Inseriti {0} file", len(files)))
 
     def merge_dialog(self):
         into = self.pdf.is_open
-        intro = ("I file verranno aggiunti in fondo al documento aperto." if into
-                 else "Scegli i file da unire in un nuovo PDF e trascinali per ordinarli.")
+        intro = (T("I file verranno aggiunti in fondo al documento aperto.") if into
+                 else T("Scegli i file da unire in un nuovo PDF e trascinali per ordinarli."))
         dlg = MergeDialog(self, intro=intro)
         if not into:
             dlg._add()
@@ -1522,12 +1537,12 @@ class MainWindow(QMainWindow):
                 self.view.reset_position()
                 self.pdf.new_from_bytes(merged)
         except Exception as exc:
-            QMessageBox.critical(self, APP_TITLE, frase_errore("Unione non riuscita.", exc))
+            QMessageBox.critical(self, APP_TITLE, frase_errore(T("Unione non riuscita."), exc))
             return
         finally:
             QApplication.restoreOverrideCursor()
         self.update_state()
-        self.show_message(f"Uniti {len(datas)} file · ricordati di salvare")
+        self.show_message(T("Uniti {0} file · ricordati di salvare", len(datas)))
 
     def photo_to_pdf(self, files=None):
         dlg = ScanDialog(self, start_dir=self._last_dir(), can_append=self.pdf.is_open, settings=self.settings)
@@ -1552,17 +1567,18 @@ class MainWindow(QMainWindow):
         self.update_state()
         if dlg.made_editable:
             self._set_tab(3)
-            self.show_message("Testo: clicca su una scritta per cambiarla · Oggetti: sfondi, riquadri, righe e "
-                              "immagini · ricordati di salvare")
+            self.show_message(T("Testo: clicca su una scritta per cambiarla · Oggetti: sfondi, riquadri, righe e "
+                              "immagini · ricordati di salvare"))
         else:
-            self.show_message(f"{n} {'foto trasformate' if n > 1 else 'foto trasformata'} in PDF · ricordati di salvare")
+            self.show_message(T("{0} foto trasformate in PDF · ricordati di salvare", n) if n > 1
+                              else T("1 foto trasformata in PDF · ricordati di salvare"))
 
     def reorder_pages(self, order):
         if not self.pdf.is_open or sorted(order) != list(range(self.pdf.page_count)):
             return
         with self.pdf.edit(structure=True):
             self.pdf.doc.select(order)
-        self.show_message("Pagine riordinate")
+        self.show_message(T("Pagine riordinate"))
 
     def extract_pages(self):
         if not self.pdf.is_open:
@@ -1570,7 +1586,7 @@ class MainWindow(QMainWindow):
         pages = self._selected_pages()
         base = os.path.splitext(self.pdf.title())[0]
         folder = os.path.dirname(self.pdf.path) if self.pdf.path else self._last_dir()
-        path, _ = QFileDialog.getSaveFileName(self, "Salva pagine estratte",
+        path, _ = QFileDialog.getSaveFileName(self, T("Salva pagine estratte"),
                                               os.path.join(folder, f"{base}_estratte.pdf"), "PDF (*.pdf)")
         if not path:
             return
@@ -1579,10 +1595,10 @@ class MainWindow(QMainWindow):
         try:
             self.pdf.save_pages_as(pages, path)
         except Exception as exc:
-            QMessageBox.critical(self, APP_TITLE, frase_errore("Estrazione non riuscita.", exc))
+            QMessageBox.critical(self, APP_TITLE, frase_errore(T("Estrazione non riuscita."), exc))
             return
-        lock = " · protetto con la stessa password dell'originale" if self.pdf.password else ""
-        self.show_message(f"Estratte {len(pages)} pagine in {os.path.basename(path)}{lock}")
+        lock = T(" · protetto con la stessa password dell'originale") if self.pdf.password else ""
+        self.show_message(T("Estratte {0} pagine in {1}{2}", len(pages), os.path.basename(path), lock))
 
     def split(self):
         if not self.pdf.is_open:
@@ -1597,10 +1613,10 @@ class MainWindow(QMainWindow):
         out_dir = dlg.folder.text()
         targets = []
         for g in groups:
-            suffix = f"pag{g[0] + 1}" if len(g) == 1 else f"pag{g[0] + 1}-{g[-1] + 1}"
+            suffix = T("pag{0}", g[0] + 1) if len(g) == 1 else T("pag{0}-{1}", g[0] + 1, g[-1] + 1)
             targets.append((g, os.path.join(out_dir, f"{name}_{suffix}.pdf")))
         existing = [t for _, t in targets if os.path.exists(t)]
-        if existing and QMessageBox.question(self, APP_TITLE, f"{len(existing)} file esistono già. Sovrascriverli?") != \
+        if existing and QMessageBox.question(self, APP_TITLE, T("{0} file esistono già. Sovrascriverli?", len(existing))) != \
                 QMessageBox.StandardButton.Yes:
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -1608,15 +1624,15 @@ class MainWindow(QMainWindow):
             for g, target in targets:
                 self.pdf.save_pages_as(g, target)
         except Exception as exc:
-            QMessageBox.critical(self, APP_TITLE, frase_errore("Divisione non riuscita.", exc))
+            QMessageBox.critical(self, APP_TITLE, frase_errore(T("Divisione non riuscita."), exc))
             return
         finally:
             QApplication.restoreOverrideCursor()
         box = QMessageBox(self)
         box.setWindowTitle(APP_TITLE)
-        lock = "\n\nI file sono protetti con la stessa password dell'originale." if self.pdf.password else ""
-        box.setText(f"Creati {len(targets)} file in:\n{out_dir}{lock}")
-        open_b = box.addButton("Apri cartella", QMessageBox.ButtonRole.ActionRole)
+        lock = T("\n\nI file sono protetti con la stessa password dell'originale.") if self.pdf.password else ""
+        box.setText(T("Creati {0} file in:\n{1}{2}", len(targets), out_dir, lock))
+        open_b = box.addButton(T("Apri cartella"), QMessageBox.ButtonRole.ActionRole)
         box.addButton("OK", QMessageBox.ButtonRole.AcceptRole)
         box.exec()
         if box.clickedButton() is open_b:
@@ -1642,14 +1658,13 @@ class MainWindow(QMainWindow):
                                use_objstms=1)
             tmp.close()
         except Exception as exc:
-            QMessageBox.critical(self, APP_TITLE, frase_errore("Compressione non riuscita.", exc))
+            QMessageBox.critical(self, APP_TITLE, frase_errore(T("Compressione non riuscita."), exc))
             return
         finally:
             QApplication.restoreOverrideCursor()
         before, after = len(current), len(data)
         if after >= before * 0.97 and not gray:
-            QMessageBox.information(self, APP_TITLE, f"Il file è già ottimizzato ({human_size(before)}): "
-                                                     "non è possibile ridurlo ulteriormente con questo livello.")
+            QMessageBox.information(self, APP_TITLE, T("Il file è già ottimizzato ({0}): non è possibile ridurlo ulteriormente con questo livello.", human_size(before)))
             return
         saved = 100 - after * 100 // max(1, before)
         # la versione compressa va in un file nuovo («-compresso»): l'originale resta com'era
@@ -1657,18 +1672,18 @@ class MainWindow(QMainWindow):
         box.setWindowTitle(APP_TITLE)
         box.setIcon(QMessageBox.Icon.Information)
         box.setText(f"{human_size(before)} → {human_size(after)} (−{saved}%)")
-        box.setInformativeText("Salva la versione compressa in un file nuovo: il file originale non viene toccato.")
-        save_b = box.addButton("Salva con nome…", QMessageBox.ButtonRole.AcceptRole)
-        box.addButton("Annulla", QMessageBox.ButtonRole.RejectRole)
+        box.setInformativeText(T("Salva la versione compressa in un file nuovo: il file originale non viene toccato."))
+        save_b = box.addButton(T("Salva con nome…"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(T("Annulla"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(save_b)
         box.exec()
         if box.clickedButton() is not save_b:
             return
         base = os.path.splitext(self.pdf.path or os.path.join(self._last_dir(), self.pdf.title()))[0]
         self.pdf.replace_bytes(data)
-        if not self.save_as(suggested=base + "-compresso.pdf"):
+        if not self.save_as(suggested=base + T("-compresso.pdf")):
             self.pdf.undo()   # salvataggio annullato: il documento aperto torna com'era
-            self.show_message("Compressione annullata")
+            self.show_message(T("Compressione annullata"))
 
     def _reselect(self, pages):
         if pages:
@@ -1682,7 +1697,7 @@ class MainWindow(QMainWindow):
             # la finestra di Windows 11 si chiama «Python - Stampa» e non ha anteprima: usiamo la nostra
             from tkpdf.printing import print_document
             if print_document(self, self.pdf, self.view.current_page(), self.settings):
-                self.show_message("Documento inviato alla stampante")
+                self.show_message(T("Documento inviato alla stampante"))
             return
         from PySide6.QtPrintSupport import QPrintDialog, QPrinter
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
@@ -1697,7 +1712,7 @@ class MainWindow(QMainWindow):
             first, last = 1, self.pdf.page_count
         painter = QPainter()
         if not painter.begin(printer):
-            QMessageBox.warning(self, APP_TITLE, "Impossibile avviare la stampa.")
+            QMessageBox.warning(self, APP_TITLE, T("Impossibile avviare la stampa."))
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
@@ -1716,9 +1731,9 @@ class MainWindow(QMainWindow):
                 y = (area.height() - scaled.height()) // 2
                 painter.drawImage(area.x() + x, area.y() + y, img.scaled(scaled, Qt.AspectRatioMode.IgnoreAspectRatio,
                                                                           Qt.TransformationMode.SmoothTransformation))
-                self.show_message(f"Stampa pagina {pno + 1}…")
+                self.show_message(T("Stampa pagina {0}…", pno + 1))
                 QApplication.processEvents()
         finally:
             painter.end()
             QApplication.restoreOverrideCursor()
-        self.show_message("Documento inviato alla stampante")
+        self.show_message(T("Documento inviato alla stampante"))

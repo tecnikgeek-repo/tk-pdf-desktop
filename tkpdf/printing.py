@@ -18,19 +18,20 @@ from tkpdf.tk_licenza_qt import dentro_lo_schermo
 from tkpdf import APP_TITLE
 from tkpdf.icone import pulsante
 from tkpdf.dialogs import parse_ranges
+from tkpdf.lingua import T
 
 ORIENT_AUTO, ORIENT_PORTRAIT, ORIENT_LANDSCAPE = 0, 1, 2
 FIT_PAGE, FIT_ACTUAL = 0, 1
 DUPLEX = [
-    (QPrinter.DuplexMode.DuplexNone, "Solo fronte"),
-    (QPrinter.DuplexMode.DuplexLongSide, "Fronte/retro (lato lungo)"),
-    (QPrinter.DuplexMode.DuplexShortSide, "Fronte/retro (lato corto)"),
+    (QPrinter.DuplexMode.DuplexNone, T("Solo fronte")),
+    (QPrinter.DuplexMode.DuplexLongSide, T("Fronte/retro (lato lungo)")),
+    (QPrinter.DuplexMode.DuplexShortSide, T("Fronte/retro (lato corto)")),
 ]
 STATES = {
-    QPrinter.PrinterState.Idle: ("Pronta", "#15803d"),
-    QPrinter.PrinterState.Active: ("Sta stampando", "#1d4ed8"),
-    QPrinter.PrinterState.Aborted: ("Stampa interrotta", "#b45309"),
-    QPrinter.PrinterState.Error: ("Non pronta: controlla che sia accesa e collegata", "#b91c1c"),
+    QPrinter.PrinterState.Idle: (T("Pronta"), "#15803d"),
+    QPrinter.PrinterState.Active: (T("Sta stampando"), "#1d4ed8"),
+    QPrinter.PrinterState.Aborted: (T("Stampa interrotta"), "#b45309"),
+    QPrinter.PrinterState.Error: (T("Non pronta: controlla che sia accesa e collegata"), "#b91c1c"),
 }
 
 
@@ -89,7 +90,7 @@ class SheetPreview(QWidget):
         info = self.dlg.sheet_info()
         if info is None:
             p.setPen(QColor("#64748b"))
-            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.dlg.pages_error or "Nessuna pagina da stampare")
+            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.dlg.pages_error or T("Nessuna pagina da stampare"))
             return
         pno, paper, paint = info
         area = QRectF(self.rect()).adjusted(30, 30, -30, -30)
@@ -126,7 +127,7 @@ class SheetPreview(QWidget):
 class PrintDialog(QDialog):
     def __init__(self, parent, pdf, current_page, settings):
         super().__init__(parent)
-        self.setWindowTitle(f"Stampa — {pdf.title()}")
+        self.setWindowTitle(T("Stampa — {0}", pdf.title()))
         dentro_lo_schermo(self, 1080, 760)
         self.pdf = pdf
         self.doc = pdf.doc
@@ -149,7 +150,7 @@ class PrintDialog(QDialog):
         side.setContentsMargins(0, 0, 0, 0)
         side.setSpacing(6)
 
-        side.addWidget(self._title("STAMPANTE"))
+        side.addWidget(self._title(T("STAMPANTE")))
         self.printer = QComboBox()
         names = QPrinterInfo.availablePrinterNames()
         self.printer.addItems(names)
@@ -162,19 +163,19 @@ class PrintDialog(QDialog):
         self.state.setWordWrap(True)
         side.addWidget(self.state)
         if sys.platform == "win32":
-            prefs = pulsante(":opzioni: Preferenze della stampante…")
-            prefs.setToolTip("Qualità, tipo di carta e altre opzioni del driver")
+            prefs = pulsante(T(":opzioni: Preferenze della stampante…"))
+            prefs.setToolTip(T("Qualità, tipo di carta e altre opzioni del driver"))
             prefs.clicked.connect(self._printer_prefs)
             side.addWidget(prefs)
 
         side.addSpacing(8)
-        side.addWidget(self._title("PAGINE"))
-        self.rb_all = QRadioButton(f"Tutte ({self.doc.page_count})")
-        self.rb_cur = QRadioButton(f"Pagina corrente ({current_page + 1})")
-        self.rb_range = QRadioButton("Intervallo")
+        side.addWidget(self._title(T("PAGINE")))
+        self.rb_all = QRadioButton(T("Tutte ({0})", self.doc.page_count))
+        self.rb_cur = QRadioButton(T("Pagina corrente ({0})", current_page + 1))
+        self.rb_range = QRadioButton(T("Intervallo"))
         self.rb_all.setChecked(True)
         self.range_edit = QLineEdit()
-        self.range_edit.setPlaceholderText("es. 1-3, 5")
+        self.range_edit.setPlaceholderText(T("es. 1-3, 5"))
         self.range_edit.textEdited.connect(lambda: (self.rb_range.setChecked(True), self._changed()))
         self.pages_group = QButtonGroup(self)
         for b in (self.rb_all, self.rb_cur, self.rb_range):
@@ -184,29 +185,29 @@ class PrintDialog(QDialog):
         self.pages_group.buttonClicked.connect(lambda _: self._changed())
 
         side.addSpacing(8)
-        side.addWidget(self._title("COPIE"))
+        side.addWidget(self._title(T("COPIE")))
         self.copies = QSpinBox()
         self.copies.setRange(1, 999)
         side.addWidget(self.copies)
 
         side.addSpacing(8)
-        side.addWidget(self._title("FOGLIO"))
+        side.addWidget(self._title(T("FOGLIO")))
         self.paper = QComboBox()
         self.orient = QComboBox()
-        self.orient.addItems(["Orientamento automatico", "Verticale", "Orizzontale"])
+        self.orient.addItems([T("Orientamento automatico"), T("Verticale"), T("Orizzontale")])
         self.fit = QComboBox()
-        self.fit.addItems(["Adatta al foglio", "Dimensione reale (riduce solo se non entra)"])
+        self.fit.addItems([T("Adatta al foglio"), T("Dimensione reale (riduce solo se non entra)")])
         self.color = QComboBox()
-        self.color.addItems(["A colori", "Bianco e nero"])
+        self.color.addItems([T("A colori"), T("Bianco e nero")])
         self.duplex = QComboBox()
         for w in (self.paper, self.orient, self.fit, self.color, self.duplex):
             side.addWidget(w)
         side.addStretch(1)
 
         btns = QHBoxLayout()
-        cancel = QPushButton("Annulla")
+        cancel = QPushButton(T("Annulla"))
         cancel.clicked.connect(self.reject)
-        self.print_b = pulsante(":stampa: Stampa")
+        self.print_b = pulsante(T(":stampa: Stampa"))
         self.print_b.setObjectName("accent")
         self.print_b.setMinimumHeight(38)
         self.print_b.setDefault(True)
@@ -260,7 +261,7 @@ class PrintDialog(QDialog):
         info = self._info()
         text, color = STATES.get(info.state(), ("", "#64748b"))
         if not self.printer.count():
-            text, color = "Nessuna stampante installata", "#b91c1c"
+            text, color = T("Nessuna stampante installata"), "#b91c1c"
         self.state.setText(text)
         self.state.setStyleSheet(f"color:{color};")
         self._layout_cache.clear()
@@ -270,7 +271,7 @@ class PrintDialog(QDialog):
         self.paper.clear()
         sizes = info.supportedPageSizes() or [QPageSize(QPageSize.PageSizeId.A4)]
         for s in sizes:
-            self.paper.addItem(f"Carta {s.name()}", s.id())
+            self.paper.addItem(T("Carta {0}", s.name()), s.id())
         target = prev if prev is not None else (info.defaultPageSize().id() if info.defaultPageSize().isValid()
                                                else QPageSize.PageSizeId.A4)
         idx = self.paper.findData(target)
@@ -350,7 +351,7 @@ class PrintDialog(QDialog):
     def _changed(self):
         try:
             nums = self.page_numbers()
-            self.pages_error = "" if nums else "Indica le pagine da stampare"
+            self.pages_error = "" if nums else T("Indica le pagine da stampare")
         except ValueError as exc:
             nums, self.pages_error = [], str(exc)
         self._numbers = nums
@@ -364,7 +365,7 @@ class PrintDialog(QDialog):
 
     def _refresh_nav(self):
         n = len(self._numbers)
-        self.sheet_label.setText(f"Foglio {self._sheet + 1} di {n}  ·  pag. {self._numbers[self._sheet] + 1}" if n else "")
+        self.sheet_label.setText(T("Foglio {0} di {1}  ·  pag. {2}", self._sheet + 1, n, self._numbers[self._sheet] + 1) if n else "")
         self.prev_b.setEnabled(self._sheet > 0)
         self.next_b.setEnabled(self._sheet < n - 1)
         self.print_b.setEnabled(bool(n) and self.printer.count() > 0)
@@ -384,7 +385,7 @@ class PrintDialog(QDialog):
             QMessageBox.warning(self, APP_TITLE, str(exc))
             return
         if not nums:
-            QMessageBox.warning(self, APP_TITLE, "Indica le pagine da stampare.")
+            QMessageBox.warning(self, APP_TITLE, T("Indica le pagine da stampare."))
             return
         if self.settings is not None:
             self.settings.setValue("print/printer", self.printer.currentText())
@@ -413,10 +414,10 @@ class PrintDialog(QDialog):
 
         painter = QPainter()
         if not painter.begin(pr):
-            QMessageBox.warning(self, APP_TITLE, "Impossibile avviare la stampa: controlla che la stampante sia "
-                                                 "accesa e collegata.")
+            QMessageBox.warning(self, APP_TITLE, T("Impossibile avviare la stampa: controlla che la stampante sia "
+                                                 "accesa e collegata."))
             return False
-        progress = QProgressDialog("Invio alla stampante…", "Annulla", 0, len(sequence), self)
+        progress = QProgressDialog(T("Invio alla stampante…"), T("Annulla"), 0, len(sequence), self)
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(300)
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -428,7 +429,7 @@ class PrintDialog(QDialog):
             dpi = min(pr.resolution(), 300)
             for i, pno in enumerate(sequence):
                 progress.setValue(i)
-                progress.setLabelText(f"Stampa pagina {pno + 1} ({i + 1} di {len(sequence)})…")
+                progress.setLabelText(T("Stampa pagina {0} ({1} di {2})…", pno + 1, i + 1, len(sequence)))
                 QApplication.processEvents()
                 if progress.wasCanceled():
                     pr.abort()
@@ -452,6 +453,6 @@ class PrintDialog(QDialog):
 def print_document(parent, pdf, current_page, settings):
     """True se la stampa è stata inviata."""
     if not QPrinterInfo.availablePrinterNames():
-        QMessageBox.warning(parent, APP_TITLE, "Nessuna stampante installata.")
+        QMessageBox.warning(parent, APP_TITLE, T("Nessuna stampante installata."))
         return False
     return PrintDialog(parent, pdf, current_page, settings).exec() == QDialog.DialogCode.Accepted

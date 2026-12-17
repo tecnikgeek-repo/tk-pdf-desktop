@@ -15,6 +15,7 @@ from tkpdf import VERSION
 from tkpdf.tk_aggiornamento import asset_valido
 from tkpdf import tk_linux
 from tkpdf.util import IS_LINUX, IS_MAC, IS_WIN, app_data_dir
+from tkpdf.lingua import T
 
 def _codice_conteggio():
     """«; <codice>» per il manifest: conta l'installazione una volta sola anche se cambia rete (Privacy 4-ter)."""
@@ -159,7 +160,7 @@ def fetch_manifest(url=MANIFEST_URL, timeout=12):
     with _open(url, timeout) as resp:
         data = json.loads(resp.read().decode("utf-8-sig"))
     if not isinstance(data, dict) or "version" not in data:
-        raise ValueError("risposta del server non valida")
+        raise ValueError(T("risposta del server non valida"))
     return data
 
 
@@ -223,7 +224,7 @@ def download(url, dest, sha256=None, progress=None, cancelled=None):
                 progress(done, total)
     if not sha256 or digest.hexdigest().lower() != str(sha256).lower():
         os.remove(tmp)
-        raise ValueError("il file scaricato non è integro (verifica SHA-256 non riuscita). Riprova.")
+        raise ValueError(T("il file scaricato non è integro (verifica SHA-256 non riuscita). Riprova."))
     os.replace(tmp, dest)
     return dest
 
@@ -248,7 +249,7 @@ def apply_update(path, silent=False, relaunch=True, new_version=""):
         bundle = mac_bundle_path()
         parent = os.path.dirname(bundle)
         if not (os.access(parent, os.W_OK) and os.access(bundle, os.W_OK)):
-            raise PermissionError(f"non hai i permessi per sostituire «{bundle}»")
+            raise PermissionError(T("non hai i permessi per sostituire «{0}»", bundle))
         script = os.path.join(download_dir(), "applica-aggiornamento.sh")
         with open(script, "w", encoding="utf-8") as fh:
             fh.write(MAC_SCRIPT)
@@ -261,7 +262,7 @@ def apply_update(path, silent=False, relaunch=True, new_version=""):
         tk_linux.applica_aggiornamento(path, download_dir(), os.path.join(app_data_dir(), "aggiornamento.log"),
                                        relaunch)
         return
-    raise RuntimeError("aggiornamento automatico non disponibile su questo sistema")
+    raise RuntimeError(T("aggiornamento automatico non disponibile su questo sistema"))
 
 
 def cli_update_test(argv):

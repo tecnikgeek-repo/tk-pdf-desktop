@@ -81,6 +81,8 @@ def _disegna(nome, colore, lato):
         poly((7, 9), (7, 3), (17, 3), (17, 9)); R(3, 9, 18, 8, 3); R(7, 14, 10, 7, 1)
     elif nome == "aiuto":
         E(12, 12, 9); L(12, 17, 12, 17.1); A(9, 7, 6, 6, 180, -230)
+    elif nome == "lingua":
+        E(12, 12, 9); E(12, 12, 4, 9); L(3, 12, 21, 12)
     elif nome == "info":
         E(12, 12, 9); L(12, 11, 12, 17); L(12, 7.5, 12, 7.6)
     elif nome == "chiudi":

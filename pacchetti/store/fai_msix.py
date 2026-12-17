@@ -59,12 +59,25 @@ for n in (16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256):  # barra
     for q in ("", "_altform-unplated", "_altform-lightunplated"):
         disegna(f"Square44x44Logo.targetsize-{n}{q}.png", n, n, n)
 
+# descrizione e nome dei file .pdf nella lingua di Windows: dalle traduzioni del programma
+from tkpdf.lingua import in_lingua  # noqa: E402
+
+TESTI = {"Descrizione": "Lettore ed editor PDF: leggi, annota, firma e modifica i PDF.", "TipoFile": "Documento PDF"}
+for tag in ("en-US", "fr-FR", "es-ES", "ru-RU", "zh-CN", "it-IT"):
+    os.makedirs(os.path.join(RIS, "Strings", tag))
+    with open(os.path.join(RIS, "Strings", tag, "Resources.resw"), "w", encoding="utf-8") as fh:
+        fh.write('<?xml version="1.0" encoding="utf-8"?>\n<root>\n'
+                 '<resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>\n'
+                 '<resheader name="version"><value>2.0</value></resheader>\n'
+                 + "".join(f'<data name="{k}" xml:space="preserve"><value>{escape(in_lingua(x, tag[:2]))}</value></data>\n'
+                           for k, x in TESTI.items()) + "</root>\n")
+
 testo = open(os.path.join(QUI, "AppxManifest.xml"), encoding="utf-8").read()
 for c, x in valori.items():
     testo = testo.replace(f"@{c}@", escape(x, {'"': "&quot;"}))
 open(os.path.join(RIS, "AppxManifest.xml"), "w", encoding="utf-8").write(testo)
 cf = os.path.join(ROOT, "msix-priconfig.xml")
-subprocess.run([sdk("makepri.exe"), "createconfig", "/cf", cf, "/dq", "it-IT", "/pv", "10.0.0", "/o"], check=True)
+subprocess.run([sdk("makepri.exe"), "createconfig", "/cf", cf, "/dq", "en-US", "/pv", "10.0.0", "/o"], check=True)
 c = open(cf, encoding="utf-8-sig").read()
 open(cf, "w", encoding="utf-8").write(re.sub(r"<packaging>.*?</packaging>", "", c, flags=re.S))  # un solo resources.pri, niente pezzi separati
 subprocess.run([sdk("makepri.exe"), "new", "/pr", RIS, "/cf", cf, "/mn", os.path.join(RIS, "AppxManifest.xml"), "/of", os.path.join(M, "resources.pri"), "/o"], check=True)

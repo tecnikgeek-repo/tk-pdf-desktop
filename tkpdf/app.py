@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from tkpdf import APP_NAME, APP_TITLE, VERSION
 from tkpdf.util import IS_LINUX, app_data_dir
+from tkpdf.lingua import LINGUA, T
 
 
 class TkApplication(QApplication):
@@ -77,8 +78,8 @@ def _install_excepthook():
         except OSError:
             pass
         if QApplication.instance() is not None:
-            QMessageBox.warning(None, APP_TITLE, "Si è verificato un errore imprevisto.\n\n"
-                                                 "Il dettaglio è stato salvato in errori.log.")
+            QMessageBox.warning(None, APP_TITLE, T("Si è verificato un errore imprevisto.\n\n"
+                                                 "Il dettaglio è stato salvato in errori.log."))
         else:
             sys.__excepthook__(exc_type, exc, tb)
 
@@ -149,12 +150,14 @@ def main():
     app.setStyle("Fusion")
     if IS_LINUX:
         _linux_avvio(app)
-    # testi italiani nei dialoghi standard di Qt (colori, pulsanti OK/Annulla…)
-    from PySide6.QtCore import QLibraryInfo, QTranslator
+    # dialoghi standard di Qt (colori, pulsanti OK/Annulla…) nella lingua del programma: l'inglese è già il loro
+    from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
     translator = QTranslator(app)
     from tkpdf.util import resource_path
-    if translator.load("qtbase_it", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) \
-            or translator.load("qtbase_it", resource_path("assets")):  # programma compilato per lo Store
+    qt = "qtbase_" + {"zh": "zh_CN"}.get(LINGUA, LINGUA)
+    QLocale.setDefault(QLocale(qt[7:]))
+    if translator.load(qt, QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) \
+            or translator.load(qt, resource_path("assets")):  # programma compilato per lo Store
         app.installTranslator(translator)
     try:
         app.styleHints().setColorScheme(Qt.ColorScheme.Light)

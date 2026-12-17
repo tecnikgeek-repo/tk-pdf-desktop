@@ -10,11 +10,12 @@ import re
 import urllib.error
 
 from tkpdf.util import app_data_dir
+from tkpdf.lingua import T
 
 CONSENT_KEY = "webfonts/consenso"   # "si" / "no"; assente = non ancora chiesto
-CONSENT_TEXT = ("Per riscrivere questo testo con lo stesso carattere del PDF, tk-pdf può scaricare il font "
+CONSENT_TEXT = (T("Per riscrivere questo testo con lo stesso carattere del PDF, tk-pdf può scaricare il font "
                 "gratuito da Google Fonts (fonts.googleapis.com). Google riceve l'indirizzo IP del computer e "
-                "il nome del font, nient'altro. Senza il download si usa un font simile del computer.")
+                "il nome del font, nient'altro. Senza il download si usa un font simile del computer."))
 
 
 def _settings():
@@ -41,10 +42,10 @@ def ask_consent(parent=None):
     box = QMessageBox(parent)
     box.setWindowTitle("tk-pdf")
     box.setIcon(QMessageBox.Icon.Question)
-    box.setText("Scaricare il font da Google Fonts?")
-    box.setInformativeText(CONSENT_TEXT + "\n\nLa scelta viene ricordata: puoi cambiarla nel menu in alto a destra → Informazioni.")
-    yes = box.addButton("Sì, scarica", QMessageBox.ButtonRole.AcceptRole)
-    box.addButton("No, usa i font del computer", QMessageBox.ButtonRole.RejectRole)
+    box.setText(T("Scaricare il font da Google Fonts?"))
+    box.setInformativeText(CONSENT_TEXT + T("\n\nLa scelta viene ricordata: puoi cambiarla nel menu in alto a destra → Informazioni."))
+    yes = box.addButton(T("Sì, scarica"), QMessageBox.ButtonRole.AcceptRole)
+    box.addButton(T("No, usa i font del computer"), QMessageBox.ButtonRole.RejectRole)
     box.exec()
     on = box.clickedButton() is yes
     set_consent(on)

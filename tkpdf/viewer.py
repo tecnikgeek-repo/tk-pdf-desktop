@@ -22,8 +22,10 @@ from tkpdf.icone import Menu
 from tkpdf.style import ACCENT
 from tkpdf.util import (
     find_original_font, fix_tounicode, font_for, font_renders_text, frect_to_qrect, free_font_name, guess_bold_italic,
-    guess_family, int_to_rgb, pix_to_qimage, qcolor_to_rgb, rgb_to_qcolor, to_unrot_point, to_unrot_rect, to_view_rect,
+    guess_family, int_to_rgb, pix_to_qimage, qcolor_to_rgb, rgb_to_qcolor, text_width, to_unrot_point, to_unrot_rect,
+    to_view_rect,
 )
+from tkpdf.lingua import T
 
 PAGE_GAP = 14
 SIDE_MARGIN = 14
@@ -52,24 +54,24 @@ class Tool(Enum):
 
 
 TOOL_HINTS = {
-    Tool.SELECT: "Seleziona testo trascinando · clicca un'annotazione per spostarla (Canc per eliminarla) · clicca un campo per compilarlo",
-    Tool.HAND: "Trascina per scorrere il documento",
-    Tool.HIGHLIGHT: "Trascina sul testo da evidenziare",
-    Tool.UNDERLINE: "Trascina sul testo da sottolineare",
-    Tool.STRIKE: "Trascina sul testo da barrare",
-    Tool.NOTE: "Clicca dove vuoi inserire la nota",
-    Tool.TEXTBOX: "Clicca o trascina un riquadro per la casella di testo",
-    Tool.INK: "Disegna a mano libera tenendo premuto il tasto sinistro",
-    Tool.RECT: "Trascina per disegnare un rettangolo",
-    Tool.ELLIPSE: "Trascina per disegnare un'ellisse",
-    Tool.ARROW: "Trascina per disegnare una freccia",
-    Tool.ADD_TEXT: "Clicca dove vuoi scrivere il testo (diventa parte della pagina)",
-    Tool.EDIT_TEXT: "Clicca su una riga per modificarla · trascinala per spostarla (Maiusc = solo orizzontale/verticale)",
-    Tool.WHITEOUT: "Trascina un riquadro: il contenuto sotto viene cancellato",
-    Tool.IMAGE: "Clicca per posizionare (oppure trascina un riquadro per scegliere la dimensione) · Esc per annullare",
-    Tool.STAMP: "Clicca dove vuoi applicare il timbro · Esc per annullare",
-    Tool.OBJECTS: "Clicca su sfondi, riquadri, righe o immagini: trascina per spostare, maniglie per ridimensionare · "
-                  "doppio clic = colore · tasto destro = altre opzioni · Canc = elimina",
+    Tool.SELECT: T("Seleziona testo trascinando · clicca un'annotazione per spostarla (Canc per eliminarla) · clicca un campo per compilarlo"),
+    Tool.HAND: T("Trascina per scorrere il documento"),
+    Tool.HIGHLIGHT: T("Trascina sul testo da evidenziare"),
+    Tool.UNDERLINE: T("Trascina sul testo da sottolineare"),
+    Tool.STRIKE: T("Trascina sul testo da barrare"),
+    Tool.NOTE: T("Clicca dove vuoi inserire la nota"),
+    Tool.TEXTBOX: T("Clicca o trascina un riquadro per la casella di testo"),
+    Tool.INK: T("Disegna a mano libera tenendo premuto il tasto sinistro"),
+    Tool.RECT: T("Trascina per disegnare un rettangolo"),
+    Tool.ELLIPSE: T("Trascina per disegnare un'ellisse"),
+    Tool.ARROW: T("Trascina per disegnare una freccia"),
+    Tool.ADD_TEXT: T("Clicca dove vuoi scrivere il testo (diventa parte della pagina)"),
+    Tool.EDIT_TEXT: T("Clicca su una riga per modificarla · trascinala per spostarla (Maiusc = solo orizzontale/verticale)"),
+    Tool.WHITEOUT: T("Trascina un riquadro: il contenuto sotto viene cancellato"),
+    Tool.IMAGE: T("Clicca per posizionare (oppure trascina un riquadro per scegliere la dimensione) · Esc per annullare"),
+    Tool.STAMP: T("Clicca dove vuoi applicare il timbro · Esc per annullare"),
+    Tool.OBJECTS: T("Clicca su sfondi, riquadri, righe o immagini: trascina per spostare, maniglie per ridimensionare · "
+                  "doppio clic = colore · tasto destro = altre opzioni · Canc = elimina"),
 }
 
 MARKUP_TOOLS = {Tool.HIGHLIGHT, Tool.UNDERLINE, Tool.STRIKE}
@@ -713,7 +715,7 @@ class PdfView(QGraphicsView):
         keys = ("X1", "Y1", "X2", "Y2") if o["K"] == "line" else ("X", "Y", "W", "H")
         changes = {k: new[k] for k in keys}
         self._obj_edit(pno, o["Id"], lambda page: tko.update(page, o["Id"], changes),
-                       "Oggetto spostato" if d["kind"] == "objmove" else "Oggetto ridimensionato")
+                       T("Oggetto spostato") if d["kind"] == "objmove" else T("Oggetto ridimensionato"))
 
     def object_color(self, which):
         """which: 'fill' o 'stroke'. Il riempimento di una zona di sfondo divisa in più pezzi cambia tutta la zona."""
@@ -723,7 +725,7 @@ class PdfView(QGraphicsView):
         key = "F" if which == "fill" else "S"
         current = o.get(key) or ([1, 1, 1] if key == "F" else [0, 0, 0])
         start = QColor.fromRgbF(*[min(1.0, max(0.0, v)) for v in current[:3]])
-        c = QColorDialog.getColor(start, self, "Colore di riempimento" if key == "F" else "Colore del bordo")
+        c = QColorDialog.getColor(start, self, T("Colore di riempimento") if key == "F" else T("Colore del bordo"))
         if not c.isValid():
             return
         rgb = [round(c.redF(), 3), round(c.greenF(), 3), round(c.blueF(), 3)]
@@ -737,13 +739,13 @@ class PdfView(QGraphicsView):
         def fn(page):
             for i in ids:
                 tko.update(page, i, changes)
-        self._obj_edit(pno, o["Id"], fn, "Colore cambiato")
+        self._obj_edit(pno, o["Id"], fn, T("Colore cambiato"))
 
     def object_stroke_width(self):
         if not self.sel_obj:
             return
         pno, o = self.sel_obj
-        value, ok = QInputDialog.getDouble(self, APP_TITLE, "Spessore in punti (0 = nessun bordo):",
+        value, ok = QInputDialog.getDouble(self, APP_TITLE, T("Spessore in punti (0 = nessun bordo):"),
                                            float(o.get("SW") or (1.0 if o["K"] == "line" else 0.0)), 0.0, 100.0, 1)
         if not ok:
             return
@@ -751,7 +753,7 @@ class PdfView(QGraphicsView):
             changes = dict(SW=max(0.1, value))
         else:
             changes = dict(SW=value if value > 0 else None, S=(o.get("S") or [0, 0, 0]) if value > 0 else None)
-        self._obj_edit(pno, o["Id"], lambda page: tko.update(page, o["Id"], changes), "Spessore aggiornato")
+        self._obj_edit(pno, o["Id"], lambda page: tko.update(page, o["Id"], changes), T("Spessore aggiornato"))
 
     def object_no_fill(self):
         if self.sel_obj:
@@ -759,18 +761,18 @@ class PdfView(QGraphicsView):
             changes = dict(F=None)
             if not o.get("S"):
                 changes.update(S=[0, 0, 0], SW=1.0)
-            self._obj_edit(pno, o["Id"], lambda page: tko.update(page, o["Id"], changes), "Riempimento tolto")
+            self._obj_edit(pno, o["Id"], lambda page: tko.update(page, o["Id"], changes), T("Riempimento tolto"))
 
     def object_restack(self, where):
         if self.sel_obj:
             pno, o = self.sel_obj
             self._obj_edit(pno, o["Id"], lambda page: tko.restack(page, o["Id"], where),
-                           "Portato in primo piano" if where == "top" else "Portato sullo sfondo")
+                           T("Portato in primo piano") if where == "top" else T("Portato sullo sfondo"))
 
     def object_duplicate(self):
         if self.sel_obj:
             pno, o = self.sel_obj
-            self._obj_edit(pno, o["Id"], lambda page: tko.duplicate(page, o["Id"]), "Oggetto duplicato")
+            self._obj_edit(pno, o["Id"], lambda page: tko.duplicate(page, o["Id"]), T("Oggetto duplicato"))
 
     def object_delete(self):
         if not self.sel_obj:
@@ -779,25 +781,25 @@ class PdfView(QGraphicsView):
         with self.pdf.edit(pages=[pno]):
             tko.delete(self.pdf.doc[pno], o["Id"])
         self.sel_obj = None
-        self.message.emit("Oggetto eliminato · Ctrl+Z per annullare")
+        self.message.emit(T("Oggetto eliminato · Ctrl+Z per annullare"))
 
     def object_menu(self, menu):
         pno, o = self.sel_obj
-        kind = {"rect": "Riquadro / sfondo", "line": "Riga", "img": "Immagine"}[o["K"]]
+        kind = {"rect": T("Riquadro / sfondo"), "line": T("Riga"), "img": T("Immagine")}[o["K"]]
         title = menu.addAction(f":oggetti: {kind}")
         title.setEnabled(False)
         if o["K"] == "rect":
-            menu.addAction(":colore: Colore di riempimento…", lambda: self.object_color("fill"))
+            menu.addAction(T(":colore: Colore di riempimento…"), lambda: self.object_color("fill"))
             if o.get("F"):
-                menu.addAction("Nessun riempimento", self.object_no_fill)
+                menu.addAction(T("Nessun riempimento"), self.object_no_fill)
         if o["K"] in ("rect", "line"):
-            menu.addAction(":colore: Colore del bordo…" if o["K"] == "rect" else ":colore: Colore della riga…",
+            menu.addAction(T(":colore: Colore del bordo…") if o["K"] == "rect" else T(":colore: Colore della riga…"),
                            lambda: self.object_color("stroke"))
-            menu.addAction(":spessore: Spessore…", self.object_stroke_width)
-        menu.addAction(":su: Porta in primo piano", lambda: self.object_restack("top"))
-        menu.addAction(":giu: Porta sullo sfondo", lambda: self.object_restack("bottom"))
-        menu.addAction(":copia: Duplica", self.object_duplicate)
-        menu.addAction(":cestino: Elimina", self.object_delete)
+            menu.addAction(T(":spessore: Spessore…"), self.object_stroke_width)
+        menu.addAction(T(":su: Porta in primo piano"), lambda: self.object_restack("top"))
+        menu.addAction(T(":giu: Porta sullo sfondo"), lambda: self.object_restack("bottom"))
+        menu.addAction(T(":copia: Duplica"), self.object_duplicate)
+        menu.addAction(T(":cestino: Elimina"), self.object_delete)
         menu.addSeparator()
 
     # ================================================================ strumenti
@@ -849,7 +851,7 @@ class PdfView(QGraphicsView):
 
     def _stamp_rect(self, center, text):
         lines = text.split("\n")
-        w = max(fitz.get_text_length(l, fontname="helv", fontsize=STAMP_FONT_SIZE) for l in lines) + 26
+        w = max(text_width(l, STAMP_FONT_SIZE) for l in lines) + 26
         h = len(lines) * STAMP_FONT_SIZE * 1.2 + 5
         return QRectF(center.x() - w / 2, center.y() - h / 2, w, h)
 
@@ -967,7 +969,7 @@ class PdfView(QGraphicsView):
         text = self.selected_text()
         if text:
             QApplication.clipboard().setText(text)
-            self.message.emit("Testo copiato negli appunti")
+            self.message.emit(T("Testo copiato negli appunti"))
 
     def select_all_page(self, pno=None):
         if not self.pages:
@@ -1033,7 +1035,7 @@ class PdfView(QGraphicsView):
                 self.drag = dict(kind="objmove", pno=pno, start=lp, cur=lp)
                 self.viewport().setCursor(Qt.CursorShape.SizeAllCursor)
             elif not self.page_objects(pno):
-                self.message.emit("Questa pagina non ha oggetti grafici modificabili (si creano con «Da foto a PDF»)")
+                self.message.emit(T("Questa pagina non ha oggetti grafici modificabili (si creano con «Da foto a PDF»)"))
             it.update()
             if prev and prev[0] != pno and prev[0] < len(self.pages):
                 self.pages[prev[0]].update()
@@ -1175,7 +1177,7 @@ class PdfView(QGraphicsView):
                 else:
                     self.move_line(pno, d["line"], delta)
         except Exception as exc:
-            QMessageBox.warning(self, APP_TITLE, frase_errore("Operazione non riuscita.", exc))
+            QMessageBox.warning(self, APP_TITLE, frase_errore(T("Operazione non riuscita."), exc))
         if pno < len(self.pages):
             self.pages[pno].update()
 
@@ -1192,7 +1194,7 @@ class PdfView(QGraphicsView):
             self.drag = None
             o = self.sel_obj[1]
             if o["K"] == "img":
-                self.message.emit("Immagine: trascinala per spostarla, usa le maniglie per ridimensionarla")
+                self.message.emit(T("Immagine: trascinala per spostarla, usa le maniglie per ridimensionarla"))
             elif o["K"] == "rect" and (o.get("F") or not o.get("S")):
                 self.object_color("fill")
             else:
@@ -1260,8 +1262,8 @@ class PdfView(QGraphicsView):
             annot = fn(s["lines"])
             annot.set_colors(stroke=qcolor_to_rgb(self.markup_color[tool]))
             annot.update()
-        self.message.emit({Tool.HIGHLIGHT: "Testo evidenziato", Tool.UNDERLINE: "Testo sottolineato",
-                           Tool.STRIKE: "Testo barrato"}[tool])
+        self.message.emit({Tool.HIGHLIGHT: T("Testo evidenziato"), Tool.UNDERLINE: T("Testo sottolineato"),
+                           Tool.STRIKE: T("Testo barrato")}[tool])
 
     def _finish_move(self, d):
         a = self.sel_annot
@@ -1300,8 +1302,8 @@ class PdfView(QGraphicsView):
                 new_xref = new.xref
             elif t in (fitz.PDF_ANNOT_HIGHLIGHT, fitz.PDF_ANNOT_UNDERLINE, fitz.PDF_ANNOT_STRIKE_OUT,
                        fitz.PDF_ANNOT_SQUIGGLY):
-                raise RuntimeError("Le evidenziazioni sono legate al testo e non si possono spostare.\n"
-                                   "Puoi eliminarla (Canc) e crearla di nuovo.")
+                raise RuntimeError(T("Le evidenziazioni sono legate al testo e non si possono spostare.\n"
+                                   "Puoi eliminarla (Canc) e crearla di nuovo."))
             else:
                 r = annot.rect
                 annot.set_rect(fitz.Rect(r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy))
@@ -1353,7 +1355,7 @@ class PdfView(QGraphicsView):
                 pg.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS,
                                     graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
                                     text=fitz.PDF_REDACT_TEXT_REMOVE)
-            self.message.emit("Area cancellata (Ctrl+Z per annullare)")
+            self.message.emit(T("Area cancellata (Ctrl+Z per annullare)"))
             return
         with self.pdf.edit(pages=[pno]):
             pg = self.pdf.doc[pno]
@@ -1372,7 +1374,7 @@ class PdfView(QGraphicsView):
     def click_action(self, tool, pno, lp):
         pu = self._unrot(pno, lp)
         if tool == Tool.NOTE:
-            dlg = NoteDialog(self, "Nuova nota")
+            dlg = NoteDialog(self, T("Nuova nota"))
             if dlg.exec() and dlg.text().strip():
                 with self.pdf.edit(pages=[pno]):
                     pg = self.pdf.doc[pno]
@@ -1388,11 +1390,11 @@ class PdfView(QGraphicsView):
             if line:
                 self.edit_line(pno, line)
             else:
-                self.message.emit("Nessuna riga di testo qui: clicca su un testo evidenziato dal tratteggio")
+                self.message.emit(T("Nessuna riga di testo qui: clicca su un testo evidenziato dal tratteggio"))
 
     def _add_textbox(self, pno, lp, rv):
-        dlg = TextDialog(self, "Casella di testo", family="sans", size=self.text_size, color=self.text_color,
-                         note="La casella è un'annotazione: potrai spostarla, modificarla o eliminarla.")
+        dlg = TextDialog(self, T("Casella di testo"), family="sans", size=self.text_size, color=self.text_color,
+                         note=T("La casella è un'annotazione: potrai spostarla, modificarla o eliminarla."))
         dlg.family.setEnabled(False)
         dlg.bold.setEnabled(False)
         dlg.italic.setEnabled(False)
@@ -1405,14 +1407,14 @@ class PdfView(QGraphicsView):
         self.text_size, self.text_color = v["size"], v["color"]
         size = v["size"]
         lines = text.split("\n")
-        needed_w = max(fitz.get_text_length(l, fontname="helv", fontsize=size) for l in lines) + 12
+        needed_w = max(text_width(l, size) for l in lines) + 12
         if rv is None:
             w = min(max(needed_w, 60), 420)
             rv = QRectF(lp.x(), lp.y(), w, 10)
         # altezza stimata con a capo automatico
         n_lines = 0
         for l in lines:
-            n_lines += max(1, math.ceil(fitz.get_text_length(l, fontname="helv", fontsize=size) / max(10, rv.width() - 8)))
+            n_lines += max(1, math.ceil(text_width(l, size) / max(10, rv.width() - 8)))
         need_h = n_lines * size * 1.3 + 8
         if rv.height() < need_h:
             rv.setHeight(need_h)
@@ -1424,8 +1426,8 @@ class PdfView(QGraphicsView):
                                   rotate=pg.rotation)
 
     def _add_text(self, pno, lp):
-        dlg = TextDialog(self, "Aggiungi testo", family=self.text_family, size=self.text_size, color=self.text_color,
-                         note="Il testo viene scritto direttamente sulla pagina.")
+        dlg = TextDialog(self, T("Aggiungi testo"), family=self.text_family, size=self.text_size, color=self.text_color,
+                         note=T("Il testo viene scritto direttamente sulla pagina."))
         if not dlg.exec():
             return
         v = dlg.values()
@@ -1433,7 +1435,7 @@ class PdfView(QGraphicsView):
         if not text.strip():
             return
         self.text_family, self.text_size, self.text_color = v["family"], v["size"], v["color"]
-        fontname, fontfile = font_for(v["family"], v["bold"], v["italic"])
+        fontname, fontfile = font_for(v["family"], v["bold"], v["italic"], text)
         origin = self._unrot(pno, QPointF(lp.x(), lp.y() + v["size"] * 0.9))
         with self.pdf.edit(pages=[pno]):
             pg = self.pdf.doc[pno]
@@ -1449,15 +1451,15 @@ class PdfView(QGraphicsView):
         span0 = line["spans"][0]
         rotate = _rotate_for_dir(line["dir"])
         if rotate is None:
-            QMessageBox.information(self, APP_TITLE, "Questa riga è inclinata e non può essere modificata.")
+            QMessageBox.information(self, APP_TITLE, T("Questa riga è inclinata e non può essere modificata."))
             return
         fam = guess_family(span0["font"], span0["flags"])
         bold, italic = guess_bold_italic(span0["font"], span0["flags"])
         color = rgb_to_qcolor(int_to_rgb(span0["color"]))
-        dlg = TextDialog(self, "Modifica testo", text=line["text"], family=fam, size=round(span0["size"], 1),
+        dlg = TextDialog(self, T("Modifica testo"), text=line["text"], family=fam, size=round(span0["size"], 1),
                          bold=bold, italic=italic, color=color, multiline=False, allow_original=True,
-                         note="La riga verrà sostituita con il nuovo testo. Lascia vuoto per cancellarla. "
-                              "Puoi sempre annullare con Ctrl+Z.")
+                         note=T("La riga verrà sostituita con il nuovo testo. Lascia vuoto per cancellarla. "
+                              "Puoi sempre annullare con Ctrl+Z."))
         if not dlg.exec():
             return
         v = dlg.values()
@@ -1480,16 +1482,16 @@ class PdfView(QGraphicsView):
                     pg.insert_font(fontname=fontname, fontbuffer=font_buffer)
                 else:
                     family = v["fallback_family"] if v["family"] == "original" else v["family"]
-                    fontname, fontfile = font_for(family, v["bold"], v["italic"])
+                    fontname, fontfile = font_for(family, v["bold"], v["italic"], new_text)
                     if fontfile:
                         fontname = free_font_name(self.pdf.doc, pg, fontname, new_text)
                 pg.insert_text(fitz.Point(span0["origin"]), new_text, fontsize=v["size"], fontname=fontname,
                                fontfile=fontfile, color=qcolor_to_rgb(v["color"]), rotate=rotate)
                 fix_tounicode(self.pdf.doc, pg, fontname)
                 self.pdf.fonts_inserted = True
-        detail = {"google": " con lo stesso font scaricato da Google Fonts",
-                  "simile": " (font originale non disponibile: usato un font simile)"}.get(used, "")
-        self.message.emit("Testo modificato" + detail)
+        detail = {"google": T(" con lo stesso font scaricato da Google Fonts"),
+                  "simile": T(" (font originale non disponibile: usato un font simile)")}.get(used, "")
+        self.message.emit(T("Testo modificato") + detail)
 
     def _pick_font(self, page, span, text):
         """Font per riscrivere il testo di uno span: ('originale'|'google'|'simile', buffer o None).
@@ -1545,7 +1547,7 @@ class PdfView(QGraphicsView):
         """Sposta una riga di testo mantenendo per ogni pezzo carattere, dimensione e colore."""
         rotate = _rotate_for_dir(line["dir"])
         if rotate is None:
-            QMessageBox.information(self, APP_TITLE, "Questa riga è inclinata e non può essere spostata.")
+            QMessageBox.information(self, APP_TITLE, T("Questa riga è inclinata e non può essere spostata."))
             return
         page = self.page(pno)
         start = self._unrot(pno, QPointF(0, 0))
@@ -1570,7 +1572,7 @@ class PdfView(QGraphicsView):
                     pg.insert_font(fontname=fontname, fontbuffer=font_buffer)
                 else:
                     bold, italic = guess_bold_italic(span["font"], span["flags"])
-                    fontname, fontfile = font_for(guess_family(span["font"], span["flags"]), bold, italic)
+                    fontname, fontfile = font_for(guess_family(span["font"], span["flags"]), bold, italic, span["text"])
                     if fontfile:
                         fontname = free_font_name(self.pdf.doc, pg, fontname, span["text"])
                 origin = fitz.Point(span["origin"][0] + dx, span["origin"][1] + dy)
@@ -1578,9 +1580,9 @@ class PdfView(QGraphicsView):
                                color=int_to_rgb(span["color"]), rotate=rotate)
                 fix_tounicode(self.pdf.doc, pg, fontname)
             self.pdf.fonts_inserted = True
-        self.message.emit("Riga spostata · Ctrl+Z per annullare"
-                          + (" (alcune parti con un font simile)" if "simile" in sources else "")
-                          + (" · font da Google Fonts" if "google" in sources else ""))
+        self.message.emit(T("Riga spostata · Ctrl+Z per annullare")
+                          + (T(" (alcune parti con un font simile)") if "simile" in sources else "")
+                          + (T(" · font da Google Fonts") if "google" in sources else ""))
 
     def _place_image(self, pno, rv):
         img, data, kind = self.pending_image
@@ -1590,9 +1592,9 @@ class PdfView(QGraphicsView):
             pg = self.pdf.doc[pno]
             pg.insert_image(ru, stream=data, keep_proportion=True, overlay=True, rotate=pg.rotation)
         if kind == "check":
-            self.message.emit("Spunta inserita · clicca per aggiungerne altre · Esc per finire")
+            self.message.emit(T("Spunta inserita · clicca per aggiungerne altre · Esc per finire"))
             return
-        self.message.emit("Firma grafica inserita (non è una firma digitale)" if kind == "signature" else "Immagine inserita")
+        self.message.emit(T("Firma grafica inserita (non è una firma digitale)") if kind == "signature" else T("Immagine inserita"))
         self.set_tool(Tool.SELECT)
 
     def _place_stamp(self, pno, lp):
@@ -1608,7 +1610,7 @@ class PdfView(QGraphicsView):
             # senza border_color il bordo usa il colore del testo
             pg.add_freetext_annot(ru, text, fontsize=STAMP_FONT_SIZE, fontname="Helv", text_color=rgb,
                                   border_width=2.5, align=fitz.TEXT_ALIGN_CENTER, rotate=pg.rotation)
-        self.message.emit("Timbro applicato")
+        self.message.emit(T("Timbro applicato"))
         self.set_tool(Tool.SELECT)
 
     # ------------------------------------------------------------ annotazioni
@@ -1619,12 +1621,12 @@ class PdfView(QGraphicsView):
         with self.pdf.edit(pages=[a["pno"]]):
             page = self.pdf.doc[a["pno"]]
             page.delete_annot(page.load_annot(a["xref"]))
-        self.message.emit("Annotazione eliminata")
+        self.message.emit(T("Annotazione eliminata"))
 
     def edit_annot_text(self, a):
         page = self.page(a["pno"])
         annot = page.load_annot(a["xref"])
-        dlg = NoteDialog(self, "Modifica testo annotazione", annot.info.get("content", ""))
+        dlg = NoteDialog(self, T("Modifica testo annotazione"), annot.info.get("content", ""))
         if not dlg.exec():
             return
         with self.pdf.edit(pages=[a["pno"]]):
@@ -1635,7 +1637,7 @@ class PdfView(QGraphicsView):
         self._reselect_annot(a["pno"], a["xref"])
 
     def recolor_annot(self, a):
-        c = QColorDialog.getColor(QColor("#dc2626"), self, "Colore annotazione")
+        c = QColorDialog.getColor(QColor("#dc2626"), self, T("Colore annotazione"))
         if not c.isValid():
             return
         rgb = qcolor_to_rgb(c)
@@ -1670,27 +1672,27 @@ class PdfView(QGraphicsView):
             self.sel_annot = a
             it.update()
             if a["type"] in TEXT_ANNOTS:
-                menu.addAction(":penna: Modifica testo annotazione", lambda: self.edit_annot_text(a))
-            menu.addAction(":colore: Cambia colore…", lambda: self.recolor_annot(a))
-            menu.addAction(":cestino: Elimina annotazione", self.delete_selected_annot)
+                menu.addAction(T(":penna: Modifica testo annotazione"), lambda: self.edit_annot_text(a))
+            menu.addAction(T(":colore: Cambia colore…"), lambda: self.recolor_annot(a))
+            menu.addAction(T(":cestino: Elimina annotazione"), self.delete_selected_annot)
             menu.addSeparator()
         if self.sel and self.sel["pno"] == pno:
-            menu.addAction(":copia: Copia", self.copy_selection)
-            menu.addAction(":evidenzia: Evidenzia", lambda: self.apply_markup(Tool.HIGHLIGHT))
-            menu.addAction("Sottolinea", lambda: self.apply_markup(Tool.UNDERLINE))
-            menu.addAction("Barra", lambda: self.apply_markup(Tool.STRIKE))
+            menu.addAction(T(":copia: Copia"), self.copy_selection)
+            menu.addAction(T(":evidenzia: Evidenzia"), lambda: self.apply_markup(Tool.HIGHLIGHT))
+            menu.addAction(T("Sottolinea"), lambda: self.apply_markup(Tool.UNDERLINE))
+            menu.addAction(T("Barra"), lambda: self.apply_markup(Tool.STRIKE))
             menu.addSeparator()
         line = self._line_at(pno, pu)
         if line:
-            menu.addAction(":penna: Modifica questa riga", lambda: self.edit_line(pno, line))
-        menu.addAction(":testo: Aggiungi testo qui", lambda: self.click_action(Tool.ADD_TEXT, pno, lp))
-        menu.addAction(":nota: Aggiungi nota qui", lambda: self.click_action(Tool.NOTE, pno, lp))
+            menu.addAction(T(":penna: Modifica questa riga"), lambda: self.edit_line(pno, line))
+        menu.addAction(T(":testo: Aggiungi testo qui"), lambda: self.click_action(Tool.ADD_TEXT, pno, lp))
+        menu.addAction(T(":nota: Aggiungi nota qui"), lambda: self.click_action(Tool.NOTE, pno, lp))
         menu.addSeparator()
-        menu.addAction("Seleziona tutto il testo della pagina", lambda: self.select_all_page(pno))
+        menu.addAction(T("Seleziona tutto il testo della pagina"), lambda: self.select_all_page(pno))
         try:
             menu.exec(e.globalPos())
         except Exception as exc:
-            QMessageBox.warning(self, APP_TITLE, frase_errore("Operazione non riuscita.", exc))
+            QMessageBox.warning(self, APP_TITLE, frase_errore(T("Operazione non riuscita."), exc))
 
     def _follow_link(self, link):
         kind = link.get("kind")
@@ -1698,10 +1700,10 @@ class PdfView(QGraphicsView):
             uri = link["uri"]
             # solo pagine web e indirizzi email: niente file locali, programmi o altri protocolli
             if QUrl(uri).scheme().lower() not in ("http", "https", "mailto"):
-                QMessageBox.warning(self, APP_TITLE, "Questo collegamento non viene aperto: tk-pdf apre solo pagine "
-                                                     f"web (http, https) e indirizzi email.\n\n{uri}")
+                QMessageBox.warning(self, APP_TITLE, T("Questo collegamento non viene aperto: tk-pdf apre solo "
+                                                       "pagine web (http, https) e indirizzi email.\n\n{0}", uri))
                 return
-            if QMessageBox.question(self, APP_TITLE, f"Aprire questo collegamento nel browser?\n\n{uri}") == \
+            if QMessageBox.question(self, APP_TITLE, T("Aprire questo collegamento nel browser?\n\n{0}", uri)) == \
                     QMessageBox.StandardButton.Yes:
                 QDesktopServices.openUrl(QUrl(uri))
         elif link.get("page", -1) is not None and link.get("page", -1) >= 0:
@@ -1721,7 +1723,7 @@ class PdfView(QGraphicsView):
         ft = w.field_type
         if ft == fitz.PDF_WIDGET_TYPE_TEXT:
             if w.field_flags & fitz.PDF_FIELD_IS_READ_ONLY:
-                self.message.emit("Questo campo è di sola lettura")
+                self.message.emit(T("Questo campo è di sola lettura"))
                 return
             self._open_field_editor(pno, w)
         elif ft in (fitz.PDF_WIDGET_TYPE_CHECKBOX, fitz.PDF_WIDGET_TYPE_RADIOBUTTON):
@@ -1747,14 +1749,14 @@ class PdfView(QGraphicsView):
             editable = w.field_flags & fitz.PDF_CH_FIELD_IS_EDIT
             if editable:
                 menu.addSeparator()
-                custom = menu.addAction(":penna: Scrivi un valore…")
+                custom = menu.addAction(T(":penna: Scrivi un valore…"))
                 custom.setData("__custom__")
             chosen = menu.exec(QCursor.pos())
             if chosen is None:
                 return
             value = chosen.data()
             if value == "__custom__":
-                value, ok = QInputDialog.getText(self, APP_TITLE, "Valore:", text=str(w.field_value or ""))
+                value, ok = QInputDialog.getText(self, APP_TITLE, T("Valore:"), text=str(w.field_value or ""))
                 if not ok:
                     return
             with self.pdf.edit(pages=[pno]):
@@ -1766,10 +1768,10 @@ class PdfView(QGraphicsView):
             # tk-pdf non crea firme digitali: sopra il campo si può mettere solo una firma grafica
             QMessageBox.information(
                 self, APP_TITLE,
-                "Questo è un campo per la firma digitale.\n\n"
+                T("Questo è un campo per la firma digitale.\n\n"
                 "tk-pdf non crea firme digitali: con «Firma» puoi mettere sopra il campo una firma grafica "
                 "(un'immagine), che non è una firma digitale né qualificata e non ha valore dove serve la firma "
-                "digitale. Per quella usa il programma del tuo dispositivo di firma (smart card, firma remota).")
+                "digitale. Per quella usa il programma del tuo dispositivo di firma (smart card, firma remota)."))
 
     def _open_field_editor(self, pno, w):
         page = self.page(pno)
@@ -1805,7 +1807,7 @@ class PdfView(QGraphicsView):
             ed.selectAll()
         ed.installEventFilter(self)
         self._field_editor = dict(widget=ed, pno=pno, xref=w.xref, original=str(value), multiline=multiline)
-        self.message.emit("Scrivi nel campo · Invio per confermare · Tab per il campo successivo · Esc per annullare")
+        self.message.emit(T("Scrivi nel campo · Invio per confermare · Tab per il campo successivo · Esc per annullare"))
 
     def eventFilter(self, obj, ev):
         fe = self._field_editor
@@ -1849,7 +1851,7 @@ class PdfView(QGraphicsView):
                         ww.field_value = text
                         ww.update()
             except Exception as exc:
-                QMessageBox.warning(self, APP_TITLE, frase_errore("Impossibile compilare il campo.", exc))
+                QMessageBox.warning(self, APP_TITLE, frase_errore(T("Impossibile compilare il campo."), exc))
 
     def _next_field(self, pno, xref, step):
         fields = []

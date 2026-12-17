@@ -2,6 +2,8 @@
 import os
 import sys
 
+from tkpdf.lingua import T
+
 PROG_ID = "TKPDF.Document"
 APP_NAME = "tk-pdf"
 CAPS_KEY = r"Software\TecnikGeek\tk-pdf\Capabilities"
@@ -56,8 +58,8 @@ def register():
     icon_ref = f'"{icon}",0'
     base = rf"Software\Classes\{PROG_ID}"
 
-    _set(winreg, base, "", "Documento PDF")
-    _set(winreg, base, "FriendlyTypeName", "Documento PDF")
+    _set(winreg, base, "", T("Documento PDF"))
+    _set(winreg, base, "FriendlyTypeName", T("Documento PDF"))
     _set(winreg, rf"{base}\DefaultIcon", "", icon_ref)
     # icona piccola nell'angolo delle miniature di Esplora file: senza, Windows mette quella di Python
     # (tk-pdf.exe è una copia di pythonw.exe)

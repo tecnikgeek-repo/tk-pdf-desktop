@@ -1,5 +1,6 @@
 """Funzioni di supporto: percorsi, colori, font, conversioni coordinate."""
 import os
+import re
 import sys
 
 import pymupdf as fitz
@@ -13,6 +14,7 @@ IS_WIN = sys.platform == "win32"
 IS_LINUX = sys.platform.startswith("linux")
 
 from tkpdf import tk_linux  # noqa: E402  (libreria comune dei software TK)
+from tkpdf.lingua import decimale  # noqa: E402
 
 LINUX_DESKTOP_ID = "tk-pdf"  # nome del file .desktop = app_id della finestra su Wayland (icona nella barra)
 LINUX_MIME = "application/pdf;image/png;image/jpeg;image/tiff;"
@@ -46,7 +48,7 @@ def resource_path(rel):
 def human_size(n):
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
-            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}".replace(".", ",")
+            return f"{n:.0f} {unit}" if unit == "B" else decimale(f"{n:.1f}") + f" {unit}"
         n /= 1024.0
 
 
@@ -142,8 +144,30 @@ FAMILY_BASE14 = {
 FAMILY_LABELS = {"sans": "Sans (Arial)", "serif": "Serif (Times)", "mono": "Monospace (Courier)"}
 
 
-def font_for(family, bold, italic):
-    """Ritorna (fontname, fontfile) per insert_text: TTF di sistema se c'è, altrimenti Base-14."""
+_CJK = re.compile(r"[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]")
+CJK_FILES = (("msyh.ttc", "msyhbd.ttc"),) if IS_WIN else (("STHeiti Light.ttc", "STHeiti Medium.ttc"),) if IS_MAC else ()
+
+
+def text_width(text, size):
+    """Larghezza di una riga anche con lettere che Helvetica non ha (cirillico, cinese)."""
+    latin = _CJK.sub("", text)
+    width = (len(text) - len(latin)) * size
+    path = font_for("sans", False, False)[1]
+    if path and any(ord(ch) > 255 for ch in latin):
+        return width + fitz.Font(fontfile=path).text_length(latin, fontsize=size)
+    return width + fitz.get_text_length(latin, fontname="helv", fontsize=size)
+
+
+def font_for(family, bold, italic, text=""):
+    """Ritorna (fontname, fontfile) per insert_text: TTF di sistema se c'è, altrimenti Base-14.
+    Se `text` ha caratteri cinesi serve un font che li abbia: Arial e simili non li disegnano."""
+    if _CJK.search(text):
+        for names in CJK_FILES:
+            for d in FONT_DIRS + ["/System/Library/Fonts"]:
+                path = os.path.join(d, names[1 if bold else 0])
+                if os.path.exists(path):
+                    return f"tkcjk{1 if bold else 0}", path
+        return "china-s", None
     idx = (1 if bold else 0) + (2 if italic else 0)
     family = family if family in FAMILY_FILES else "sans"
     path = next((os.path.join(d, FAMILY_FILES[family][idx]) for d in FONT_DIRS

@@ -34,7 +34,8 @@ subprocess.run([
 d = os.path.join(FUORI, "tk-pdf")
 os.rename(os.path.join(FUORI, "run.dist"), d)
 shutil.rmtree(os.path.join(FUORI, "run.build"), ignore_errors=True)
-shutil.copy(os.path.join(os.path.dirname(PySide6.__file__), "translations", "qtbase_it.qm"), os.path.join(d, "assets"))
+for c in ("it", "fr", "es", "ru", "zh_CN"):  # testi delle finestre standard di Qt
+    shutil.copy(os.path.join(os.path.dirname(PySide6.__file__), "translations", f"qtbase_{c}.qm"), os.path.join(d, "assets"))
 
 # licenze: testo del runtime Python e versioni esatte, come nel pacchetto ZIP
 shutil.copy(os.path.join(sys.base_prefix, "LICENSE.txt"), os.path.join(d, "licenze", "Python-LICENSE.txt"))

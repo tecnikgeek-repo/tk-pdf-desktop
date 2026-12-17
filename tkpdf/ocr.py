@@ -14,6 +14,7 @@ from PySide6.QtGui import QImage
 from PySide6.QtCore import Qt
 
 from tkpdf.util import app_data_dir
+from tkpdf.lingua import LINGUA, T
 
 MIN_SIDE = 1800  # le immagini piccole si ingrandiscono: l'OCR legge meglio
 
@@ -111,7 +112,7 @@ def recognize(images):
         from tkpdf import ocr_linux
         raw = ocr_linux.riconosci([p[0] for p in prepared])
     else:
-        raise RuntimeError("Riconoscimento del testo non disponibile su questo sistema")
+        raise RuntimeError(T("Riconoscimento del testo non disponibile su questo sistema"))
     out = []
     for (_, k), lines in zip(prepared, raw):
         page = []
@@ -130,7 +131,7 @@ def _recognize_windows(images):
         for i, im in enumerate(images):
             p = os.path.join(work, f"p{i}.png")
             if not im.save(p, "PNG"):
-                raise RuntimeError("Impossibile preparare l'immagine per il riconoscimento del testo")
+                raise RuntimeError(T("Impossibile preparare l'immagine per il riconoscimento del testo"))
             paths.append(p)
         script = os.path.join(app_data_dir(), "ocr.ps1")
         with open(script, "w", encoding="utf-8-sig") as fh:
@@ -146,7 +147,7 @@ def _recognize_windows(images):
             creationflags=0x08000000, timeout=60 + 30 * len(images))  # CREATE_NO_WINDOW
         if not os.path.exists(out_file):
             err = (proc.stderr or proc.stdout or b"").decode("utf-8", "replace").strip()
-            raise RuntimeError(f"Riconoscimento del testo non riuscito:\n{err[-600:]}")
+            raise RuntimeError(T("Riconoscimento del testo non riuscito:\n{0}", err[-600:]))
         with open(out_file, encoding="utf-8") as fh:
             data = json.load(fh)
         # ConvertTo-Json appiattisce gli array con un solo elemento: si normalizza
@@ -188,14 +189,18 @@ def _recognize_mac(img):
     request.setRecognitionLevel_(0)  # accurato
     request.setUsesLanguageCorrection_(True)
     try:
-        request.setRecognitionLanguages_(["it-IT", "en-US"])
+        prima = {"en": "en-US", "fr": "fr-FR", "es": "es-ES", "ru": "ru-RU", "zh": "zh-Hans"}.get(LINGUA, "it-IT")
+        note = request.supportedRecognitionLanguagesAndReturnError_(None)
+        note = [str(x) for x in (note[0] if isinstance(note, tuple) else note) or []]
+        request.setRecognitionLanguages_([x for x in dict.fromkeys((prima, "it-IT", "en-US")) if x in note]
+                                         or ["it-IT", "en-US"])
     except Exception:
         pass
     ok = handler.performRequests_error_([request], None)
     if isinstance(ok, tuple):
         ok = ok[0]
     if not ok:
-        raise RuntimeError("Riconoscimento del testo non riuscito")
+        raise RuntimeError(T("Riconoscimento del testo non riuscito"))
     W, H = img.width(), img.height()
     lines = []
     for obs in request.results() or []:

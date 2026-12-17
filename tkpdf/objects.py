@@ -9,6 +9,7 @@ sopravvivono alle redazioni di MuPDF usate da Modifica testo."""
 import re
 
 import pymupdf as fitz
+from tkpdf.lingua import T
 
 OBJ_RE = re.compile(rb"/TkObj\s*<<(.*?)>>\s*BDC(.*?)EMC", re.S)
 _TOKEN_RE = re.compile(rb"/(\w+)\s*(\[[^\]]*\]|/[\w.]+|[-+]?\d*\.?\d+)")
@@ -211,7 +212,7 @@ def image_resource(page, data):
     for item in page.get_images(full=True):
         if item[0] == xref:
             return item[7]
-    raise RuntimeError("Immagine non registrata")
+    raise RuntimeError(T("Immagine non registrata"))
 
 
 def new_id(page):

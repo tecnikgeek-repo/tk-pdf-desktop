@@ -2,7 +2,7 @@ name: Pacchetto Microsoft Store di prova
 # Solo prova: non pubblica niente e non tocca i pacchetti scaricabili dal sito.
 on:
   push:
-    branches: [store-prova]
+    branches: [store-prova, lingue]
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,8 @@ jobs:
         timeout-minutes: 4
         run: |
           New-Item -ItemType Directory dist,prove | Out-Null
+          python tests\prova_lingue.py
+          if ($LASTEXITCODE) { throw "traduzioni incomplete" }
           python run.py tests\prova.pdf --selftest dist\sorgente.png
           Get-Content dist\sorgente.txt
           if ((Get-Content dist\sorgente.txt -Raw) -notmatch '^OK') { throw "selftest del sorgente fallito" }
@@ -26,12 +28,18 @@ jobs:
         run: python pacchetti/nuitka/fai_nuitka.py
       - name: Prova del programma compilato, fuori dallo Store
         shell: pwsh
-        timeout-minutes: 4
+        timeout-minutes: 10
         run: |
           $p = Start-Process compilato\tk-pdf\tk-pdf.exe -ArgumentList "`"$PWD\tests\prova.pdf`"",'--selftest',"`"$PWD\dist\compilato.png`"" -PassThru
           if (-not $p.WaitForExit(120000)) { throw "il programma compilato non risponde" }
           Get-Content dist\compilato.txt
           if ((Get-Content dist\compilato.txt -Raw) -notmatch '^OK') { throw "selftest del compilato fallito" }
+          foreach ($l in 'en','fr','es','ru','zh','it') {
+            $env:TKPDF_LINGUA = $l
+            $p = Start-Process compilato\tk-pdf\tk-pdf.exe -ArgumentList "`"$PWD\tests\prova.pdf`"",'--selftest',"`"$PWD\dist\lingua-$l.png`"" -PassThru
+            if (-not $p.WaitForExit(60000)) { throw "non risponde in $l" }
+            if ((Get-Content "dist\lingua-$l.txt" -Raw) -notmatch '^OK') { throw "selftest fallito in $l" }
+          }
       - name: Pacchetto Store
         shell: pwsh
         run: |

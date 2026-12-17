@@ -11,6 +11,7 @@ import os
 import re
 import sys
 import time
+from tkpdf.lingua import T
 
 IS_WIN = sys.platform == "win32"
 FILE_ATTRIBUTE_READONLY = 0x1
@@ -107,11 +108,11 @@ def locking_programs(path):
 def _friendly(name):
     low = name.lower()
     if "explorer" in low:
-        return "Esplora file (chiudi il riquadro di anteprima o deseleziona il file)"
+        return T("Esplora file (chiudi il riquadro di anteprima o deseleziona il file)")
     if "dropbox" in low:
-        return "Dropbox (sincronizzazione in corso)"
+        return T("Dropbox (sincronizzazione in corso)")
     if "onedrive" in low:
-        return "OneDrive (sincronizzazione in corso)"
+        return T("OneDrive (sincronizzazione in corso)")
     return name
 
 
@@ -149,29 +150,29 @@ def protection_help():
     app = _app_path()
     names = [n for n in antivirus_names()]
     low = " ".join(names).lower()
-    righe = ["Il file originale non si lascia modificare: è l'antivirus che sorveglia le cartelle personali "
+    righe = [T("Il file originale non si lascia modificare: è l'antivirus che sorveglia le cartelle personali "
              "(Desktop, Documenti, Immagini) e lascia cambiare i file solo ai programmi autorizzati. "
-             "tk-pdf i file nuovi può crearli, perciò salva una copia numerata e non perdi niente.", ""]
+             "tk-pdf i file nuovi può crearli, perciò salva una copia numerata e non perdi niente."), ""]
     if names:
-        righe.append("Antivirus su questo computer: " + ", ".join(names))
+        righe.append(T("Antivirus su questo computer: {0}", ", ".join(names)))
         righe.append("")
-    righe.append("Per autorizzare tk-pdf una volta per tutte:")
+    righe.append(T("Per autorizzare tk-pdf una volta per tutte:"))
     voci = []
     if "avast" in low or "avg" in low:
-        voci.append("• Avast / AVG: Protezione → Scudo ransomware → App bloccate / Consenti app → aggiungi tk-pdf")
+        voci.append(T("• Avast / AVG: Protezione → Scudo ransomware → App bloccate / Consenti app → aggiungi tk-pdf"))
     if "defender" in low or "microsoft" in low:
-        voci.append("• Sicurezza di Windows: Protezione da virus e minacce → Gestisci la protezione ransomware "
-                    "→ Consenti un'app tramite Accesso alle cartelle controllate")
+        voci.append(T("• Sicurezza di Windows: Protezione da virus e minacce → Gestisci la protezione ransomware "
+                    "→ Consenti un'app tramite Accesso alle cartelle controllate"))
     if not voci:
-        voci.append("• Avast / AVG: Protezione → Scudo ransomware → App bloccate / Consenti app → aggiungi tk-pdf")
-        voci.append("• Sicurezza di Windows: Protezione da virus e minacce → Gestisci la protezione ransomware "
-                    "→ Consenti un'app tramite Accesso alle cartelle controllate")
-    voci.append("• Altri antivirus (Norton, Bitdefender, Kaspersky, ESET…): nelle impostazioni cerca "
+        voci.append(T("• Avast / AVG: Protezione → Scudo ransomware → App bloccate / Consenti app → aggiungi tk-pdf"))
+        voci.append(T("• Sicurezza di Windows: Protezione da virus e minacce → Gestisci la protezione ransomware "
+                    "→ Consenti un'app tramite Accesso alle cartelle controllate"))
+    voci.append(T("• Altri antivirus (Norton, Bitdefender, Kaspersky, ESET…): nelle impostazioni cerca "
                 "«ransomware», «cartelle protette» o «app consentite» e aggiungi tk-pdf. Di solito il programma "
-                "appena bloccato è già nell'elenco e basta consentirlo.")
+                "appena bloccato è già nell'elenco e basta consentirlo."))
     righe += voci
-    righe += ["", "Percorso di tk-pdf, già copiato negli appunti (la cartella AppData è nascosta: incollalo "
-                  "invece di cercarlo sfogliando):", app]
+    righe += ["", T("Percorso di tk-pdf, già copiato negli appunti (la cartella AppData è nascosta: incollalo "
+                  "invece di cercarlo sfogliando):"), app]
     return "\n".join(righe), app
 
 
@@ -180,25 +181,24 @@ def _diagnose(path, exc):
     programs = locking_programs(path)
     if programs:
         chi = "\n".join(f"  • {_friendly(p)}" for p in programs)
-        return SaveError(f"Il file è aperto in un altro programma:\n{chi}\n\n"
-                         "Chiudilo e riprova, oppure usa «Salva con nome».")
+        return SaveError(T("Il file è aperto in un altro programma:\n{0}\n\nChiudilo e riprova, oppure usa «Salva con nome».", chi))
     attrs = _attributes(path)
     if attrs is not None and attrs & FILE_ATTRIBUTE_READONLY:
-        return SaveError("Il file è in sola lettura e non si riesce a togliere questa protezione.\n"
-                         "Usa «Salva con nome» per salvare una copia.", can_retry=False)
+        return SaveError(T("Il file è in sola lettura e non si riesce a togliere questa protezione.\n"
+                         "Usa «Salva con nome» per salvare una copia."), can_retry=False)
     if os.path.exists(path) and not os.access(path, os.W_OK):
-        return SaveError("Non hai i permessi per modificare questo file.\nUsa «Salva con nome».", can_retry=False)
+        return SaveError(T("Non hai i permessi per modificare questo file.\nUsa «Salva con nome»."), can_retry=False)
     if not os.access(folder, os.W_OK):
-        return SaveError(f"Non hai i permessi per scrivere nella cartella:\n{folder}\n\n"
-                         "Usa «Salva con nome» e scegli un'altra cartella.", can_retry=False)
+        return SaveError(T("Non hai i permessi per scrivere nella cartella:\n{0}\n\nUsa «Salva con nome» e "
+                           "scegli un'altra cartella.", folder), can_retry=False)
     if getattr(exc, "winerror", None) == 5 or isinstance(exc, PermissionError):
         if not IS_WIN:
-            return SaveError("Il sistema nega la modifica di questo file: i permessi non lo consentono.\n"
-                             "Usa «Salva con nome».")
-        return SaveError("Windows nega la modifica di questo file: i permessi non lo consentono oppure "
-                         "un antivirus lo sta proteggendo.")
-    return SaveError("Il file non può essere sostituito adesso.\n"
-                     "Riprova tra qualche secondo oppure usa «Salva con nome».")
+            return SaveError(T("Il sistema nega la modifica di questo file: i permessi non lo consentono.\n"
+                             "Usa «Salva con nome»."))
+        return SaveError(T("Windows nega la modifica di questo file: i permessi non lo consentono oppure "
+                         "un antivirus lo sta proteggendo."))
+    return SaveError(T("Il file non può essere sostituito adesso.\n"
+                     "Riprova tra qualche secondo oppure usa «Salva con nome»."))
 
 
 def write_file(path, data, allow_read_only=False):
@@ -206,10 +206,10 @@ def write_file(path, data, allow_read_only=False):
     (ReadOnlyError se il file è in sola lettura e allow_read_only è falso)."""
     folder = os.path.dirname(os.path.abspath(path)) or "."
     if not os.path.isdir(folder):
-        raise SaveError(f"La cartella non esiste più:\n{folder}", can_retry=False)
+        raise SaveError(T("La cartella non esiste più:\n{0}", folder), can_retry=False)
     read_only = _is_read_only(path)
     if read_only and not allow_read_only:
-        raise ReadOnlyError("Il file è in sola lettura.\nUsa «Salva con nome» per salvare una copia.",
+        raise ReadOnlyError(T("Il file è in sola lettura.\nUsa «Salva con nome» per salvare una copia."),
                             can_retry=False)
     tmp = path + ".tkpdf-tmp"
     try:
@@ -220,9 +220,9 @@ def write_file(path, data, allow_read_only=False):
     except OSError as exc:
         _quiet_remove(tmp)
         if not os.access(folder, os.W_OK):
-            raise SaveError(f"Non hai i permessi per scrivere nella cartella:\n{folder}\n\n"
-                            "Usa «Salva con nome» e scegli un'altra cartella.", can_retry=False) from exc
-        raise SaveError("Impossibile scrivere il file: controlla che non sia aperto in un altro programma e riprova.") from exc
+            raise SaveError(T("Non hai i permessi per scrivere nella cartella:\n{0}\n\nUsa «Salva con nome» e "
+                              "scegli un'altra cartella.", folder), can_retry=False) from exc
+        raise SaveError(T("Impossibile scrivere il file: controlla che non sia aperto in un altro programma e riprova.")) from exc
 
     _hydrate(path)
     last = None

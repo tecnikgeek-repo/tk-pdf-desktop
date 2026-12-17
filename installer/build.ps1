@@ -71,7 +71,9 @@ foreach ($plug in @('platforms\qwindows.dll', 'styles\qmodernwindowsstyle.dll', 
     }
 }
 New-Item -ItemType Directory -Force "$dps\translations" | Out-Null
-Copy-Item "$ps\translations\qtbase_it.qm" "$dps\translations\" -ErrorAction SilentlyContinue
+foreach ($c in 'it', 'fr', 'es', 'ru', 'zh_CN') {  # testi delle finestre standard di Qt
+    Copy-Item "$ps\translations\qtbase_$c.qm" "$dps\translations\" -ErrorAction Stop
+}
 
 # --- applicazione
 Robo 'tkpdf' "$stage\tkpdf" @('/XD', '__pycache__')

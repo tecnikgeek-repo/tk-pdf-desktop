@@ -14,19 +14,24 @@
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
   <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="fr-FR" />
+    <Resource Language="es-ES" />
+    <Resource Language="ru-RU" />
+    <Resource Language="zh-CN" />
     <Resource Language="it-IT" />
   </Resources>
   <Applications>
     <Application Id="TkPdf" Executable="tk-pdf.exe"
                  uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
-      <uap:VisualElements DisplayName="@TITOLO@" Description="Lettore ed editor PDF: leggi, annota, firma e modifica i PDF."
+      <uap:VisualElements DisplayName="@TITOLO@" Description="ms-resource:Descrizione"
                           BackgroundColor="transparent" Square150x150Logo="Store\Square150x150Logo.png" Square44x44Logo="Store\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Store\Wide310x150Logo.png" />
       </uap:VisualElements>
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="pdf">
-            <uap:DisplayName>Documento PDF</uap:DisplayName>
+            <uap:DisplayName>ms-resource:TipoFile</uap:DisplayName>
             <uap:Logo>Store\Square44x44Logo.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="application/pdf">.pdf</uap:FileType>

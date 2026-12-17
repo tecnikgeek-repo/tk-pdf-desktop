@@ -4,6 +4,8 @@ import os
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPolygonF
 
+from tkpdf.lingua import LINGUA
+
 NAVY = "#0f172a"
 NAVY_2 = "#1e293b"
 NAVY_3 = "#334155"
@@ -41,9 +43,12 @@ ARROW_WHITE = _arrow("freccia-giu-bianca", "#ffffff")
 ARROW_DARK = _arrow("freccia-giu-scura", GRAY_500)
 ARROW_UP_DARK = _arrow("freccia-su-scura", GRAY_500, up=True)
 
+# cinese semplificato: senza, Windows può scegliere un carattere giapponese
+_CINESE = "'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC'," if LINGUA == "zh" else ""
+
 QSS = f"""
 QMainWindow, QDialog {{ background: {GRAY_50}; }}
-QWidget {{ font-family: 'Segoe UI', '.AppleSystemUIFont', 'Helvetica Neue', 'Ubuntu', 'Noto Sans', 'Segoe UI Emoji', 'Noto Color Emoji'; font-size: 10pt; color: {NAVY}; }}
+QWidget {{ font-family: 'Segoe UI', {_CINESE} '.AppleSystemUIFont', 'Helvetica Neue', 'Ubuntu', 'Noto Sans', 'Segoe UI Emoji', 'Noto Color Emoji'; font-size: 10pt; color: {NAVY}; }}
 
 /* Barra superiore */
 #tkHeader {{
