@@ -1,0 +1,55 @@
+name: Pacchetto per il Microsoft Store
+# Pacchetto con l'identità assegnata dal Partner Center (tk-pdf, 9NN83MWKJVG9). Parte con un tag store-v<versione>:
+# non pubblica niente: il file .msix si scarica dagli artefatti e si carica nel Partner Center.
+on:
+  push:
+    tags: ['store-v*']
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      STORE_NOME: TecnikGeek.tk-pdf
+      STORE_EDITORE: CN=7EBF68B0-745D-4850-B7D9-CBF30FCE0DDC
+      STORE_EDITORE_VISIBILE: TecnikGeek
+      STORE_TITOLO: tk-pdf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install "pyside6-essentials==6.12.*" pymupdf certifi nuitka
+      - name: Compilazione con Nuitka
+        run: python pacchetti/nuitka/fai_nuitka.py
+      - name: Prova del programma compilato
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $p = Start-Process compilato\tk-pdf\tk-pdf.exe -ArgumentList "`"$PWD\tests\prova.pdf`"",'--selftest',"`"$PWD\dist\compilato.png`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { throw "il programma compilato non risponde" }
+          Get-Content dist\compilato.txt
+          if ((Get-Content dist\compilato.txt -Raw) -notmatch '^OK') { throw "selftest del compilato fallito" }
+      - name: Pacchetto Store
+        shell: pwsh
+        run: |
+          python pacchetti/store/fai_msix.py
+          if ($LASTEXITCODE -ne 0) { throw "pacchetto non riuscito" }
+          Get-ChildItem dist\*.msix | ForEach-Object { "$($_.Name) $([math]::Round($_.Length/1MB,1)) MB" }
+      - name: Controllo di certificazione Microsoft (WACK)
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          $k = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          & $k reset | Out-Null
+          & $k test -appxpackagepath (Get-ChildItem dist\*.msix)[0].FullName -reportoutputpath "$PWD\dist\wack.xml"
+          [xml]$x = Get-Content "$PWD\dist\wack.xml"
+          "ESITO GENERALE: $($x.REPORT.OVERALL_RESULT)"
+          $x.SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText) | opz=$($_.OPTIONAL) | $($_.NAME)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-vero
+          retention-days: 30
+          path: dist/
