@@ -124,7 +124,8 @@ def main():
         import tempfile
         os.environ.setdefault("TKPDF_DATI", tempfile.mkdtemp(prefix="tkpdf-selftest-"))
     _install_excepthook()
-    if sys.platform == "win32":
+    from tkpdf.store import da_store
+    if sys.platform == "win32" and not da_store():
         # dopo un aggiornamento la registrazione «Apri con» può essere di una versione precedente
         from tkpdf.winreg_assoc import ensure_registered
         ensure_registered()
@@ -134,7 +135,7 @@ def main():
             refresh_after_update()
         except Exception:
             pass
-    if sys.platform == "win32":
+    if sys.platform == "win32" and not da_store():  # nel pacchetto dello Store l'identità la dà Windows
         try:
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("TecnikGeek.tk-pdf")
@@ -151,12 +152,19 @@ def main():
     # testi italiani nei dialoghi standard di Qt (colori, pulsanti OK/Annulla…)
     from PySide6.QtCore import QLibraryInfo, QTranslator
     translator = QTranslator(app)
-    if translator.load("qtbase_it", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+    from tkpdf.util import resource_path
+    if translator.load("qtbase_it", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)) \
+            or translator.load("qtbase_it", resource_path("assets")):  # programma compilato per lo Store
         app.installTranslator(translator)
     try:
         app.styleHints().setColorScheme(Qt.ColorScheme.Light)
     except Exception:
         pass
+
+    if "--prova-store" in sys.argv:
+        from tkpdf.prova_store import run as prova_store
+        i = sys.argv.index("--prova-store")
+        prova_store(sys.argv[i + 1], sys.argv[i + 2])
 
     from tkpdf.icon import app_icon
     from tkpdf.mainwindow import MainWindow

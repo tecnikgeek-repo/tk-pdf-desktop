@@ -12,3 +12,8 @@ tests/lavoro.pdf
 tests/risultato.pdf
 tests/protetto.pdf
 .venv-linux/
+compilato/
+msix/
+msix-risorse/
+msix-priconfig.xml
+prove/

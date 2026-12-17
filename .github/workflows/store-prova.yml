@@ -1,0 +1,145 @@
+name: Pacchetto Microsoft Store di prova
+# Solo prova: non pubblica niente e non tocca i pacchetti scaricabili dal sito.
+on:
+  push:
+    branches: [store-prova]
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install "pyside6-essentials==6.12.*" pymupdf certifi nuitka
+      - name: Il programma dal sorgente funziona come prima
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          New-Item -ItemType Directory dist,prove | Out-Null
+          python run.py tests\prova.pdf --selftest dist\sorgente.png
+          Get-Content dist\sorgente.txt
+          if ((Get-Content dist\sorgente.txt -Raw) -notmatch '^OK') { throw "selftest del sorgente fallito" }
+      - name: Compilazione con Nuitka
+        run: python pacchetti/nuitka/fai_nuitka.py
+      - name: Prova del programma compilato, fuori dallo Store
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $p = Start-Process compilato\tk-pdf\tk-pdf.exe -ArgumentList "`"$PWD\tests\prova.pdf`"",'--selftest',"`"$PWD\dist\compilato.png`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { throw "il programma compilato non risponde" }
+          Get-Content dist\compilato.txt
+          if ((Get-Content dist\compilato.txt -Raw) -notmatch '^OK') { throw "selftest del compilato fallito" }
+      - name: Pacchetto Store
+        shell: pwsh
+        run: |
+          python pacchetti/store/fai_msix.py
+          if ($LASTEXITCODE -ne 0) { throw "pacchetto non riuscito" }
+          Copy-Item dist\*.msix prove\
+          $v = python -c "from tkpdf import VERSION as v;a=v.split('.');print('.'.join(a[:2]+[str(int(a[2])+1)]))"
+          python pacchetti/store/fai_msix.py $v
+          if ($LASTEXITCODE -ne 0) { throw "secondo pacchetto non riuscito" }
+          Move-Item "dist\tk-pdf-store-$v.msix" prove\
+      - name: Firma usa e getta, valida solo su questa macchina
+        shell: powershell
+        run: |
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=tk-pdf Prova' -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate -Cert $c -FilePath prova.cer | Out-Null
+          Import-Certificate -FilePath prova.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate -FilePath prova.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $st = (Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' | Select-Object -Last 1).FullName
+          Get-ChildItem prove\*.msix | ForEach-Object { & $st sign /fd SHA256 /sha1 $c.Thumbprint $_.FullName; if ($LASTEXITCODE) { throw "firma non riuscita" } }
+      - name: Installazione, dati, salvataggio, OCR, aggiornamento, disinstallazione
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # dati di chi usava la versione scaricata dal sito
+          New-Item -ItemType Directory -Force "$env:APPDATA\tk-pdf\firme" | Out-Null
+          Copy-Item tests\ocr.png "$env:APPDATA\tk-pdf\firme\prova-zip.png"
+          New-Item -Force 'HKCU:\Software\TecnikGeek\tk-pdf\prova' | Out-Null
+          Set-ItemProperty 'HKCU:\Software\TecnikGeek\tk-pdf\prova' zip si
+          $D = "$env:USERPROFILE\Documents\prova-store"; New-Item -ItemType Directory -Force $D | Out-Null
+          Copy-Item tests\prova.pdf,tests\ocr.png $D
+          $m = Get-ChildItem prove\*.msix | Sort-Object Name
+          function Prova($fase) {
+            $p = Get-AppxPackage TecnikGeek.tk-pdf.Prova
+            Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId TkPdf -Command "$($p.InstallLocation)\tk-pdf.exe" -Args "--prova-store $fase `"$D`""
+            foreach ($i in 1..75) { if (Test-Path "$D\$fase.json") { break }; Start-Sleep 2 }
+            if (-not (Test-Path "$D\$fase.json")) { throw "la prova $fase non ha risposto" }
+            Start-Sleep 2; Copy-Item "$D\$fase.json" "dist\store-$fase.json"
+            Get-Content "$D\$fase.json" -Encoding UTF8 | Write-Host
+            Get-Content "$D\$fase.json" -Encoding UTF8 -Raw | ConvertFrom-Json
+          }
+          Add-AppxPackage $m[0].FullName
+          $a = Prova prima
+          Add-AppxPackage $m[1].FullName
+          $b = Prova dopo
+          $no = @()
+          foreach ($k in 'da_store','certificati','firma_della_versione_zip','impostazione_della_versione_zip','scrive_dati','salva_pdf','ocr') { if ($a.$k -ne $true) { $no += "prima: $k" } }
+          foreach ($k in 'da_store','dati_conservati','salva_pdf','ocr') { if ($b.$k -ne $true) { $no += "dopo: $k" } }
+          foreach ($x in $a,$b) { if ("$($x.runtime)" -notmatch '^OK') { $no += "$($x.fase): runtime" } }
+          Get-AppxPackage TecnikGeek.tk-pdf.Prova | Remove-AppxPackage
+          if (-not (Test-Path "$env:APPDATA\tk-pdf\firme\prova-zip.png")) { $no += 'la disinstallazione ha toccato i dati della versione ZIP' }
+          if ($no) { throw ($no -join '; ') }
+      - name: Apertura dal menu Start e doppio clic su un PDF
+        if: always()
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # «benvenuto» già visto: si guarda la finestra vera
+          Add-AppxPackage (Get-ChildItem prove\*.msix | Sort-Object Name)[0].FullName
+          $p = Get-AppxPackage TecnikGeek.tk-pdf.Prova; $id = "$($p.PackageFamilyName)!TkPdf"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          Add-Type @'
+          using System; using System.Runtime.InteropServices;
+          [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+          interface IAttiva { int App([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.LPWStr)] string a, int o, out uint pid);
+            int File([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr items, [MarshalAs(UnmanagedType.LPWStr)] string verbo, out uint pid); }
+          [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class Attivatore {}
+          public static class Apri {
+            [DllImport("shell32.dll", CharSet=CharSet.Unicode, PreserveSig=false)] static extern void SHCreateItemFromParsingName(string p, IntPtr b, ref Guid g, out IntPtr o);
+            [DllImport("shell32.dll", PreserveSig=false)] static extern void SHCreateShellItemArrayFromShellItem(IntPtr i, ref Guid g, out IntPtr o);
+            public static uint Pdf(string id, string f) { Guid a=new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), b=new Guid("b63ea76d-1f85-456f-a19c-48159efa858b"); IntPtr i,v; uint pid;
+              SHCreateItemFromParsingName(f, IntPtr.Zero, ref a, out i); SHCreateShellItemArrayFromShellItem(i, ref b, out v);
+              int r=((IAttiva)new Attivatore()).File(id, v, "open", out pid); if (r!=0) throw new Exception("ActivateForFile 0x"+r.ToString("X")); return pid; } }
+          '@
+          function Finestra($nome) {
+            $w = $null; $t = Get-Date
+            foreach ($i in 1..160) { $w = Get-Process tk-pdf -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }; if ($w) { break }; Start-Sleep -Milliseconds 250 }
+            if (-not $w) { throw "tk-pdf non si apre ($nome)" }
+            $s = [math]::Round(((Get-Date)-$t).TotalSeconds,1); Start-Sleep 5
+            $tit = (Get-Process tk-pdf | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object MainWindowTitle) -join ' | '
+            "${nome}: in $s s, finestra «$tit»" | Write-Host
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $g = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+            [System.Drawing.Graphics]::FromImage($g).CopyFromScreen(0,0,0,0,$g.Size); $g.Save("$PWD\dist\$nome.png")
+            $cmd = (Get-CimInstance Win32_Process -Filter "Name='tk-pdf.exe'").CommandLine; "   $cmd" | Write-Host
+            Get-Process tk-pdf | Stop-Process -Force; Start-Sleep 2
+            "$cmd"
+          }
+          explorer.exe "shell:AppsFolder\$id"; $null = Finestra 'avvio-menu-start'
+          $f = "$PWD\tests\prova.pdf"
+          $null = [Apri]::Pdf($id, $f); $c = Finestra 'avvio-da-pdf'
+          if ($c -notlike '*prova.pdf*') { throw "il PDF non arriva al programma: $c" }
+          $p | Remove-AppxPackage
+      - name: Controllo di certificazione Microsoft (WACK)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          $k = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          if (-not (Test-Path $k)) { "WACK non presente"; exit 0 }
+          & $k reset | Out-Null
+          & $k test -appxpackagepath (Get-ChildItem prove\*.msix | Sort-Object Name)[0].FullName -reportoutputpath "$PWD\dist\wack.xml"
+          [xml]$x = Get-Content "$PWD\dist\wack.xml"
+          "ESITO GENERALE: $($x.REPORT.OVERALL_RESULT)"
+          $x.SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText) | opz=$($_.OPTIONAL) | $($_.NAME)"; if ($_.RESULT.InnerText -ne 'PASS') { $_.MESSAGES.MESSAGE | Select-Object -First 6 | ForEach-Object { "    $($_.TEXT)" } } }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-prova
+          retention-days: 14
+          path: |
+            dist/

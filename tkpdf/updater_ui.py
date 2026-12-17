@@ -14,6 +14,7 @@ from tkpdf.updater import (
     CHECK_INTERVAL, MANIFEST_URL, apply_update, asset_for, download, download_dir, fetch_manifest,
     install_kind, is_newer,
 )
+from tkpdf.store import da_store
 from tkpdf.util import human_size
 
 
@@ -191,6 +192,8 @@ class UpdateManager:
         self.manifest = None
 
     def check(self, manual=False):
+        if da_store():
+            return  # la versione dello Store la aggiorna Windows
         settings = self.window.settings
         if not manual:
             last = settings.value("update/last_check", 0, type=float)

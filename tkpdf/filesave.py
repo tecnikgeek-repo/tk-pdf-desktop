@@ -117,6 +117,9 @@ def _friendly(name):
 
 def _app_path():
     """Percorso da autorizzare nell'antivirus."""
+    from tkpdf.store import da_store, eseguibile
+    if da_store():
+        return eseguibile()
     exe = sys.executable or ""
     if exe.lower().endswith("tk-pdf.exe"):
         return exe

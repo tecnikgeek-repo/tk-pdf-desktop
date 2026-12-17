@@ -27,6 +27,7 @@ from tkpdf.icone import CHIARO, GRIGIO, Menu, icona, pulsante, separa, vesti
 from tkpdf.style import ACCENT_D
 from tkpdf.ricerca_ui import CercaFileDialog
 from tkpdf.scan import ScanDialog
+from tkpdf.store import da_store, id_app
 from tkpdf.thumbs import ThumbPanel
 from tkpdf.tk_licenza_qt import dentro_lo_schermo, testata_compatta
 from tkpdf.updater_ui import UpdateManager
@@ -735,7 +736,8 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         if sys.platform == "win32" or (IS_LINUX and _linux_appimage()):
             m.addAction(":puntina: Usa tk-pdf per aprire i PDF…", self.make_default)
-        m.addAction(":aggiorna: Cerca aggiornamenti…", lambda: self.updates.check(manual=True))
+        if not da_store():
+            m.addAction(":aggiorna: Cerca aggiornamenti…", lambda: self.updates.check(manual=True))
         m.addAction(":info: Informazioni", self.show_about)
         if IS_MAC:
             for a in m.actions():
@@ -757,7 +759,7 @@ class MainWindow(QMainWindow):
             QPixmap.fromImage(render_icon(136)), "#e11d48",
             dati=[("I tuoi dati", app_data_dir(), "Firme salvate e impostazioni restano su questo computer.")],
             url_sorgente=pro.URL_SORGENTE, cartella_licenze=pro.cartella_licenze(),
-            su_aggiornamenti=lambda: self.updates.check(manual=True),
+            su_aggiornamenti=None if da_store() else lambda: self.updates.check(manual=True),
             caselle=[(font, "Solo quando riscrivi un testo con un carattere che manca nel PDF. Google riceve "
                             "l'indirizzo IP e il nome del font; senza, si usa un font simile.")],
             altrove=("C'è anche per Android e iPhone", "https://pietrodefilippis.it/app/"),
@@ -1107,6 +1109,14 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, APP_TITLE, "Non sono riuscito a impostare tk-pdf come programma per i PDF.\n\n"
                                     "Fallo a mano: tasto destro su un PDF → «Apri con» → scegli tk-pdf e "
                                     "attiva «Usa sempre».")
+            return
+        if da_store():
+            # i PDF li dichiara il pacchetto: resta solo da sceglierlo nelle Impostazioni di Windows
+            QMessageBox.information(self, APP_TITLE,
+                                    "Nella finestra che si apre clicca su «.pdf» e scegli tk-pdf (Windows non permette "
+                                    "alle app di impostarsi da sole come predefinite).")
+            if not QDesktopServices.openUrl(QUrl(f"ms-settings:defaultapps?registeredAUMID={id_app()}")):
+                QDesktopServices.openUrl(QUrl("ms-settings:defaultapps"))
             return
         try:
             from tkpdf.winreg_assoc import register

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap10 rescap">
+  <Identity Name="@NOME@" Publisher="@EDITORE@" Version="@VERSIONE@" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>@TITOLO@</DisplayName>
+    <PublisherDisplayName>@EDITORE_VISIBILE@</PublisherDisplayName>
+    <Logo>Store\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="it-IT" />
+  </Resources>
+  <Applications>
+    <Application Id="TkPdf" Executable="tk-pdf.exe"
+                 uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
+      <uap:VisualElements DisplayName="@TITOLO@" Description="Lettore ed editor PDF: leggi, annota, firma e modifica i PDF."
+                          BackgroundColor="transparent" Square150x150Logo="Store\Square150x150Logo.png" Square44x44Logo="Store\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Store\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="pdf">
+            <uap:DisplayName>Documento PDF</uap:DisplayName>
+            <uap:Logo>Store\Square44x44Logo.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="application/pdf">.pdf</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
