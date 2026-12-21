@@ -19,6 +19,7 @@ python -m pip install --quiet "pyside6-essentials==6.11.*" "pymupdf==1.28.*" cer
 
 echo "== icona"
 python tools_make_icon.py --iconset
+QT_QPA_PLATFORM=offscreen python mac/margine_icona.py assets/tk-pdf.iconset
 iconutil -c icns assets/tk-pdf.iconset -o assets/tk-pdf.icns
 
 echo "== app"

@@ -291,7 +291,8 @@ def run(argv):
     from tkpdf.tk_licenza_qt import stile_caselle_globale
     app.setStyleSheet(QSS + stile_caselle_globale())
     icon = app_icon()
-    app.setWindowIcon(icon)
+    if sys.platform != "darwin":  # sul Mac il Dock usa l'icona del pacchetto, quella col margine giusto
+        app.setWindowIcon(icon)
 
     class Bridge(QObject):
         progress = Signal(int, str)
