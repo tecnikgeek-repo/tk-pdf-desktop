@@ -1,5 +1,5 @@
 #!/bin/bash
-# Librerie che Qt chiede sotto X11, da mettere nell'AppImage: prese dai pacchetti Ubuntu, non installate.
+# Librerie che Qt chiede sotto X11, da mettere nel programma (pacchetto .deb): prese dai pacchetti Ubuntu, non installate.
 # File comune a tutti i software TK (copia di tk-software/librerie): si lancia dalla radice del programma.
 # Lascia in build/x11/lib le librerie (le include il .spec) e in build/x11/licenze i testi originali.
 # libxkbcommon-x11 va sempre insieme alla libxkbcommon della stessa versione: con una coppia spaiata Qt può bloccarsi.

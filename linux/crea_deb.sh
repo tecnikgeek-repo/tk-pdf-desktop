@@ -6,6 +6,7 @@
 #   cartella programma = dist/<nome> di PyInstaller; eseguibile = nome del file dentro (predefinito = pacchetto)
 #   DEB_DIPENDENZE="libvlc5, …"  pacchetti di sistema in più che il programma usa (es. tk-tv per VLC)
 #   DEB_USCITA=<cartella>         dove scrivere il .deb (predefinito dist)
+#   DEB_LICENZA="…"               riga della licenza in /usr/share/doc (predefinito AGPL; i software privati la cambiano)
 # Esce: <uscita>/<pacchetto>-<versione>-<arch>.deb e ne stampa il percorso nell'ultima riga.
 #
 # Dentro il pacchetto:
@@ -38,7 +39,6 @@ mkdir -p "$RADICE/DEBIAN"
 mkdir -p "$RADICE/usr/lib"
 mkdir -p "$RADICE/usr/bin"
 mkdir -p "$RADICE/usr/share/applications"
-mkdir -p "$RADICE/usr/share/icons/hicolor/512x512/apps"
 mkdir -p "$RADICE/usr/share/polkit-1/actions"
 mkdir -p "$RADICE/usr/share/doc/$PKG"
 cp -a "$SORGENTE" "$RADICE/usr/lib/$PKG"
@@ -63,7 +63,15 @@ apt-get install -y -q --allow-downgrades -o DPkg::Lock::Timeout=300 "\$F"
 EOF
 
 cp "$DESKTOP" "$RADICE/usr/share/applications/$DESKTOP_ID.desktop"
-cp "$ICONA" "$RADICE/usr/share/icons/hicolor/512x512/apps/$ICON_ID.png"
+# icona nella cartella hicolor della sua misura vera (larghezza letta dall'intestazione del PNG);
+# se la misura non è una di quelle di hicolor va in /usr/share/pixmaps, dove il menu la trova lo stesso
+LATO="$(od -An -tu1 -j16 -N4 "$ICONA" | awk '{print $1*16777216+$2*65536+$3*256+$4}')"
+case "$LATO" in
+    16|22|24|32|48|64|96|128|256|512) DIR_ICONA="$RADICE/usr/share/icons/hicolor/${LATO}x${LATO}/apps" ;;
+    *) DIR_ICONA="$RADICE/usr/share/pixmaps" ;;
+esac
+mkdir -p "$DIR_ICONA"
+cp "$ICONA" "$DIR_ICONA/$ICON_ID.png"
 
 cat > "$RADICE/usr/share/polkit-1/actions/$AZIONE.policy" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -88,7 +96,7 @@ EOF
 
 cat > "$RADICE/usr/share/doc/$PKG/copyright" <<EOF
 $NOME - TecnikGeek (https://pietrodefilippis.it)
-Licenza: GNU AGPL v3 o successive. Le librerie incluse hanno le loro licenze (vedi la finestra Informazioni).
+Licenza: ${DEB_LICENZA:-GNU AGPL v3 o successive}. Le librerie incluse hanno le loro licenze (vedi la finestra Informazioni).
 EOF
 
 # permessi puliti: cartelle e programmi 755, file 644 (PyInstaller lascia quelli del runner)

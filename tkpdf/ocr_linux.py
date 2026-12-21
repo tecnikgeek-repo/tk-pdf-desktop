@@ -4,7 +4,7 @@ Copia IDENTICA in tk-pdf e tk-listino (originale in Dropbox\\CLAUDE\\tk-software
 prepara_tesseract.sh che va in linux/). Niente Qt e niente import del
 programma: lavora su file immagine. La cartella «tesseract» (bin/tesseract, lib/ con le librerie prese dai pacchetti
 Ubuntu, tessdata/ con ita+eng, licenze/) la prepara linux/prepara_tesseract.sh e build_linux.sh la mette accanto
-all'eseguibile dentro l'AppImage. Tesseract gira con un ambiente costruito apposta (le sue librerie e i suoi dati),
+all'eseguibile (nel pacchetto .deb: /usr/lib/<pacchetto>/tesseract). Tesseract gira con un ambiente costruito apposta (le sue librerie e i suoi dati),
 mai con quello del programma. Uscita TSV: ogni parola con il suo riquadro (servono per le colonne dei listini).
 """
 import os
