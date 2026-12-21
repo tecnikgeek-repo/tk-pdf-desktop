@@ -211,7 +211,10 @@ def write_file(path, data, allow_read_only=False):
     if read_only and not allow_read_only:
         raise ReadOnlyError(T("Il file è in sola lettura.\nUsa «Salva con nome» per salvare una copia."),
                             can_retry=False)
-    tmp = path + ".tkpdf-tmp"
+    from tkpdf.mac_recinto import nel_recinto, cartella_appoggio
+    recinto = nel_recinto()
+    # Mac App Store: nel recinto si può scrivere solo il file scelto, non un temporaneo accanto
+    tmp = os.path.join(cartella_appoggio(), "tkpdf-%d.tmp" % os.getpid()) if recinto else path + ".tkpdf-tmp"
     try:
         with open(tmp, "wb") as fh:
             fh.write(data)
@@ -247,6 +250,15 @@ def write_file(path, data, allow_read_only=False):
                 return
             except OSError as exc:
                 last = exc
+                if recinto:
+                    break
+        if recinto:
+            # il temporaneo sta nella cartella dell'app: si copia nel file scelto (permesso dato dall'utente)
+            try:
+                _copia_dentro(tmp, path)
+                return
+            except OSError as exc:
+                last = exc
         # il rinomino non passa (file tenuto aperto, antivirus…): niente riscrittura sul posto, che a metà
         # lascerebbe un file rovinato; la finestra spiega e salva una copia numerata
         raise _diagnose(path, last)
@@ -259,6 +271,18 @@ def write_file(path, data, allow_read_only=False):
                 os.chmod(path, restore_mode)
             except OSError:
                 pass
+
+
+def _copia_dentro(src, dst):
+    """Riscrive dst col contenuto di src e lo porta sul disco (Mac App Store)."""
+    with open(src, "rb") as fi, open(dst, "wb") as fo:
+        while True:
+            blocco = fi.read(1 << 20)
+            if not blocco:
+                break
+            fo.write(blocco)
+        fo.flush()
+        os.fsync(fo.fileno())
 
 
 def _sync_folder(folder):

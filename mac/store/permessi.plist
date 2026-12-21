@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Permessi del recinto di Apple (App Sandbox) per la versione del Mac App Store -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key><true/>
+	<!-- apre e salva i file scelti dall'utente -->
+	<key>com.apple.security.files.user-selected.read-write</key><true/>
+	<!-- riapre i «File recenti» dopo un riavvio -->
+	<key>com.apple.security.files.bookmarks.app-scope</key><true/>
+	<!-- stampa -->
+	<key>com.apple.security.print</key><true/>
+	<!-- scarica i caratteri dei PDF che non li contengono (Google Fonts) -->
+	<key>com.apple.security.network.client</key><true/>
+	<key>com.apple.application-identifier</key><string>YQW3TEVL59.it.pietrodefilippis.tkpdf</string>
+	<key>com.apple.developer.team-identifier</key><string>YQW3TEVL59</string>
+</dict>
+</plist>

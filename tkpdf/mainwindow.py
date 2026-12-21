@@ -28,6 +28,7 @@ from tkpdf.style import ACCENT_D
 from tkpdf.ricerca_ui import CercaFileDialog
 from tkpdf.scan import ScanDialog
 from tkpdf.store import da_store, id_app
+from tkpdf import mac_recinto
 from tkpdf.thumbs import ThumbPanel
 from tkpdf.tk_licenza_qt import dentro_lo_schermo, testata_compatta
 from tkpdf.updater_ui import UpdateManager
@@ -785,7 +786,7 @@ class MainWindow(QMainWindow):
         items = self.settings.value("recent", [], type=list) or []
         seen, out = set(), []
         for p in items:
-            if not isinstance(p, str) or not os.path.exists(p):
+            if not isinstance(p, str) or not mac_recinto.accedi(self.settings, p) or not os.path.exists(p):
                 continue
             key = os.path.normcase(os.path.abspath(p))
             if key not in seen:
@@ -798,6 +799,8 @@ class MainWindow(QMainWindow):
         items = [p for p in self._recent() if os.path.normcase(p) != os.path.normcase(path)]
         items.insert(0, path)
         self.settings.setValue("recent", items[:12])
+        mac_recinto.ricorda(self.settings, path)
+        mac_recinto.dimentica(self.settings, items[:12])
 
     def _fill_recent(self):
         self.recent_list.clear()

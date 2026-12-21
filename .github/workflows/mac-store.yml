@@ -1,0 +1,35 @@
+name: Mac App Store
+
+# Parte con un tag (i minuti Mac costano 10 volte):
+#   mac-prova-<n>       → compila, prova nel recinto di Apple, niente firma vera
+#   mac-store-v<versione> → compila, prova, firma, controllo di Apple e invio ad App Store Connect
+on:
+  push:
+    tags: ['mac-prova-*', 'mac-store-v*']
+
+jobs:
+  mac-store:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila e prova
+        env:
+          TKPDF_BUILD: ${{ github.run_number }}
+          TKPDF_INVIA: ${{ startsWith(github.ref_name, 'mac-store-v') && '1' || '0' }}
+          MAS_P12_APP: ${{ secrets.MAS_P12_APP }}
+          MAS_P12_INSTALLER: ${{ secrets.MAS_P12_INSTALLER }}
+          MAS_P12_PASS: ${{ secrets.MAS_P12_PASS }}
+          MAS_PROFILO: ${{ secrets.MAS_PROFILO }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash mac/build_store.sh ${{ startsWith(github.ref_name, 'mac-prova-') && 'prova' || 'vero' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tk-pdf-mac-app-store
+          path: |
+            dist/*.pkg
+            dist/prove/*.png
+          if-no-files-found: ignore

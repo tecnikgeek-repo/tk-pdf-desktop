@@ -21,6 +21,10 @@ def _nome(funzione):
 
 @functools.lru_cache(maxsize=1)
 def da_store():
+    """Vero nella versione del Microsoft Store e in quella del Mac App Store (aggiorna lo Store, non tk-pdf)."""
+    if sys.platform == "darwin":
+        from tkpdf.mac_recinto import nel_recinto
+        return nel_recinto()
     return bool(_nome("GetCurrentPackageFullName"))
 
 
