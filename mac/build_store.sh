@@ -30,10 +30,10 @@ python -m pip install --quiet "pyside6-essentials==6.11.*" certifi pyinstaller d
 
 echo "== PyMuPDF universale (unione dei pacchetti Intel e Apple)"
 W="$(mktemp -d)"
-for piatt in macosx_11_0_arm64 macosx_10_9_x86_64; do
+for piatt in macosx_11_0_arm64 macosx_10_15_x86_64; do
     python -m pip download --quiet --only-binary=:all: --no-deps --platform "$piatt" "pymupdf==1.28.*" -d "$W/$piatt"
 done
-delocate-merge "$W"/macosx_11_0_arm64/*.whl "$W"/macosx_10_9_x86_64/*.whl -w "$W/uni"
+delocate-merge "$W"/macosx_11_0_arm64/*.whl "$W"/macosx_10_15_x86_64/*.whl -w "$W/uni"
 python -m pip install --quiet "$W"/uni/*.whl
 
 echo "== icona"
