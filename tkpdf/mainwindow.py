@@ -40,6 +40,7 @@ FIT_PAGE = "Pagina intera"
 
 
 def _linux_appimage():
+    """Vero se gira dal programma installato (.deb, o il vecchio file AppImage)."""
     from tkpdf import tk_linux
     return bool(tk_linux.appimage_path())
 

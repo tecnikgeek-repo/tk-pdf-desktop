@@ -1,5 +1,5 @@
 # -*- mode: python -*-
-# PyInstaller: crea la cartella «dist/tk-pdf» per Linux, poi build_linux.sh la mette nell'AppImage (insieme alla
+# PyInstaller: crea la cartella «dist/tk-pdf» per Linux, poi build_linux.sh la mette nel .deb (insieme alla
 # cartella di Tesseract preparata da linux/prepara_tesseract.sh). Uso: pyinstaller --noconfirm --clean linux/tk-pdf-linux.spec
 import glob
 import os

@@ -17,7 +17,7 @@ Qt 6 / PySide6 / Shiboken6 (finestre e grafica)
             https://code.qt.io/cgit/pyside/pyside-setup.git
   Le librerie Qt e PySide6 sono file separati del pacchetto e si possono sostituire con una versione
   compatibile modificata (Windows: cartella python\Lib\site-packages\PySide6; macOS: Contents/Frameworks;
-  Linux: dentro il file AppImage, si estrae con «tk-pdf-….AppImage --appimage-extract», cartella usr/lib/tk-pdf/_internal).
+  Linux: cartella /usr/lib/tk-pdf/_internal del programma installato).
 
 Python (interprete e libreria standard)
   Serie 3.13. Licenza: PSF License Agreement (Python-PSF.txt; su Windows anche Python-LICENSE.txt, il file
@@ -53,5 +53,4 @@ Solo su Linux
     Sorgente: https://xcb.freedesktop.org/ e https://xkbcommon.org/
   PyInstaller (programma di avvio del pacchetto): GPL-2.0 con eccezione per i programmi creati.
     Sorgente: https://github.com/pyinstaller/pyinstaller
-  AppImage runtime (avvio del file AppImage): licenza MIT. Sorgente: https://github.com/AppImage/type2-runtime
 

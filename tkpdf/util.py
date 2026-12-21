@@ -301,8 +301,8 @@ def font_has_text(font, text):
 
 # ------------------------------------------------------------------ Linux
 def install_linux_menu():
-    """Linux (AppImage): voce «tk-pdf» nel menu delle applicazioni con l'icona e in «Apri con» per PDF e immagini.
-    Si corregge da sola se il file AppImage è stato spostato. Ritorna il percorso del .desktop o ""."""
+    """Linux (.deb): voce «tk-pdf» nel menu delle applicazioni con l'icona e in «Apri con» per PDF e immagini
+    (stessi campi del .desktop del pacchetto, vedi linux/build_linux.sh). Ritorna il percorso del .desktop o ""."""
     return tk_linux.installa_menu(LINUX_DESKTOP_ID, "tk-pdf", "Lettore ed editor PDF: leggi, annota, firma e modifica "
                                   "i PDF (TecnikGeek)", "Office;Viewer;Graphics;", resource_path("assets/tk-pdf-512.png"),
                                   nome_generico="Lettore PDF", parole="pdf;firma;annota;modifica;unisci;scansione;",

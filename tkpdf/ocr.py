@@ -1,5 +1,5 @@
 """Riconoscimento del testo (OCR) con i motori del sistema: Windows.Media.Ocr e Apple Vision; su Linux Tesseract,
-incluso nel pacchetto AppImage (vedi ocr_linux.py: niente da installare).
+incluso nel pacchetto .deb (vedi ocr_linux.py: niente da installare).
 
 Su Windows niente Tesseract: servirebbero exe non firmati (bloccati da Smart App Control).
 Su Windows l'OCR gira in PowerShell (firmato Microsoft) con un solo avvio per tutte le pagine."""

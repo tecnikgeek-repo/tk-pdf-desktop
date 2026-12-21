@@ -1,5 +1,5 @@
 """Aggiornamenti automatici: controllo del manifest, download verificato e installazione (cartella su Windows,
-bundle sul Mac, file AppImage su Linux)."""
+bundle sul Mac, pacchetto .deb su Linux)."""
 import hashlib
 import json
 import os

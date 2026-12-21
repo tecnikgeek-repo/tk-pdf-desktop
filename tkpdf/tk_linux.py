@@ -1,13 +1,18 @@
-"""Linux per i software TK: pacchetto AppImage, voce nel menu, portachiavi, aggiornamento e programmi del sistema.
+"""Linux per i software TK: pacchetto .deb (Ubuntu e Debian), voce nel menu, portachiavi, aggiornamento e programmi del sistema.
 
 Copia IDENTICA in ogni software TK accanto a tk_aggiornamento.py (originale in Dropbox\\CLAUDE\\tk-software\\librerie).
 Si importa anche su Windows e Mac (non fa niente): le funzioni vanno chiamate solo se IS_LINUX.
 Nel pacchetto servono secretstorage + jeepney (portachiavi, salvaschermo) e i file .desktop si scrivono in
 ~/.local/share. Per i link aperti da Qt c'è tk_linux_qt.py. Modello: tk-ftp-desktop (linux/build_linux.sh,
 linux/<nome>-linux.spec). Versione 2 (29/10/2026): cartelle dell'utente, tipi di file, avvio automatico,
-salvaschermo, XWayland.
+salvaschermo, XWayland. Versione 3 (21/12/2026): pacchetto .deb (linux/crea_deb.sh) al posto dell'AppImage; il
+programma sta in /usr/lib/<pacchetto>/ con il file .tk-deb, si avvia con /usr/bin/<pacchetto> e si aggiorna col
+.deb firmato (voce «linux-deb-<arch>» del manifest) installato dopo la password chiesta da Ubuntu (pkexec).
+Le funzioni per l'AppImage restano per chi ha ancora quel file.
 """
 import os
+import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -16,10 +21,35 @@ IS_LINUX = sys.platform.startswith("linux")
 
 
 # --------------------------------------------------------------------------- pacchetto e cartelle
-def appimage_path():
-    """Percorso del file .AppImage se il programma gira dal pacchetto (lo imposta il runtime AppImage)."""
+def pacchetto_deb():
+    """Nome del pacchetto .deb se il programma gira da lì (/usr/lib/<pacchetto>/ con il file .tk-deb), altrimenti ""."""
+    if not (IS_LINUX and getattr(sys, "frozen", False)):
+        return ""
+    cartella = os.path.dirname(os.path.realpath(sys.executable))
+    try:
+        with open(os.path.join(cartella, ".tk-deb"), "r", encoding="utf-8") as fh:
+            nome = fh.read().strip()
+    except OSError:
+        return ""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.+-]+", nome) or cartella != os.path.join("/usr/lib", nome):
+        return ""
+    return nome
+
+
+def solo_appimage_path():
+    """Percorso del file .AppImage se il programma gira da quello (lo imposta il runtime AppImage)."""
     path = os.environ.get("APPIMAGE", "")
     return path if getattr(sys, "frozen", False) and path and os.path.isfile(path) else None
+
+
+def appimage_path():
+    """Comando che avvia il programma installato: /usr/bin/<pacchetto> col .deb, il file .AppImage con l'AppImage,
+    None se non gira da un pacchetto. (Il nome è rimasto quello dell'AppImage: lo usano i programmi.)"""
+    deb = pacchetto_deb()
+    if deb:
+        comando = os.path.join("/usr/bin", deb)
+        return comando if os.path.isfile(comando) else None
+    return solo_appimage_path()
 
 
 def xdg_data_home():
@@ -184,8 +214,9 @@ def _esegui_piano(cmd):
 
 
 def installa_menu(desktop_id, nome, commento, categorie, icona_png, nome_generico="", parole="", mime=""):
-    """Voce nel menu delle applicazioni con l'icona, che punta al file AppImage dove si trova ora: se l'utente lo
-    sposta si corregge al prossimo avvio, se lo cancella la voce sparisce (TryExec). Ritorna il .desktop o ""."""
+    """Voce nel menu delle applicazioni con l'icona, che punta al programma installato (/usr/bin/<pacchetto> col
+    .deb, il file AppImage dove si trova ora): se il programma si toglie la voce sparisce (TryExec). Col .deb c'è già
+    quella del pacchetto: questa, con lo stesso nome, aggiunge i tipi di file e le parole. Ritorna il .desktop o ""."""
     appimage = appimage_path()
     if not IS_LINUX or not appimage:
         return ""
@@ -247,8 +278,8 @@ def rendi_predefinito(desktop_id, *mimes):
 
 
 def avvio_automatico(desktop_id, nome, commento, acceso=None, argomenti=""):
-    """Avvio all'accesso (~/.config/autostart/<id>.desktop, punta al file AppImage). acceso=None = solo domanda.
-    Ritorna lo stato. Se è acceso va richiamata a ogni avvio, così segue l'AppImage se si sposta."""
+    """Avvio all'accesso (~/.config/autostart/<id>.desktop, punta al programma installato). acceso=None = solo
+    domanda. Ritorna lo stato. Se è acceso va richiamata a ogni avvio, così segue il programma se cambia posto."""
     path = os.path.join(xdg_config_home(), "autostart", desktop_id + ".desktop")
     if acceso is None:
         return os.path.isfile(path)
@@ -258,7 +289,7 @@ def avvio_automatico(desktop_id, nome, commento, acceso=None, argomenti=""):
         return False
     appimage = appimage_path()
     if not appimage:
-        raise RuntimeError("disponibile solo con il file AppImage del programma")
+        raise RuntimeError("disponibile solo con il programma installato")
     righe = ["[Desktop Entry]", "Type=Application", f"Name={nome}", f"Comment={commento}",
              f"Exec={exec_desktop(appimage)}" + (f" {argomenti}" if argomenti else ""), f"TryExec={appimage}",
              f"Icon={desktop_id}", "Terminal=false", "X-GNOME-Autostart-enabled=true", "X-GNOME-Autostart-Delay=5",
@@ -327,7 +358,7 @@ def _raccolta():
     except OSError:
         raise
     except Exception as exc:  # noqa: BLE001 (D-Bus assente, servizio non avviato…)
-        raise OSError("portachiavi del sistema non disponibile") from exc
+        raise OSError(f"portachiavi del sistema non disponibile ({exc.__class__.__name__}: {exc})") from exc
 
 
 def _attributi(servizio, account=None):
@@ -399,12 +430,17 @@ echo "fine"
 def chiave_piattaforma():
     """Chiave del manifest aggiornamenti per questo Linux."""
     import platform
-    return "linux-aarch64" if platform.machine() in ("aarch64", "arm64") else "linux-x86_64"
+    arch = "aarch64" if platform.machine() in ("aarch64", "arm64") else "x86_64"
+    return f"linux-deb-{arch}" if pacchetto_deb() else f"linux-{arch}"
 
 
 def applica_aggiornamento(nuovo, cartella_script, log, rilancia=True):
-    """Sostituisce il file AppImage con «nuovo» dopo la chiusura del programma (il chiamante poi deve uscire)."""
-    target = appimage_path()
+    """Installa l'aggiornamento «nuovo» (già verificato) dopo la chiusura del programma (il chiamante poi deve uscire).
+    Col .deb Ubuntu chiede la password (pkexec); con l'AppImage sostituisce il file."""
+    deb = pacchetto_deb()
+    if deb:
+        return _applica_deb(deb, nuovo, cartella_script, log, rilancia)
+    target = solo_appimage_path()
     parent = os.path.dirname(target or "")
     if not target or not (os.access(parent, os.W_OK) and os.access(target, os.W_OK)):
         raise PermissionError("non hai i permessi per sostituire «" + str(target) + "»")
@@ -412,5 +448,40 @@ def applica_aggiornamento(nuovo, cartella_script, log, rilancia=True):
     with open(script, "w", encoding="utf-8") as fh:
         fh.write(SCRIPT_AGGIORNAMENTO)
     subprocess.Popen(["/bin/bash", script, str(os.getpid()), nuovo, target, "1" if rilancia else "0", log],
+                     start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, env=system_env())
+
+
+# Col .deb: dopo la chiusura del programma il pacchetto nuovo si installa con /usr/lib/<pacchetto>/tk-aggiorna (lo mette
+# crea_deb.sh), lanciato da pkexec: Ubuntu chiede la password con la sua finestra. Se l'utente annulla o qualcosa va
+# storto resta installata la versione di prima. Solo nelle prove della build (TK_AGGIORNAMENTI_PROVA impostata)
+# TK_DEB_PROVA_SUDO=1 usa «sudo -n» al posto di pkexec, perché sul runner non c'è chi chiede la password.
+SCRIPT_AGGIORNAMENTO_DEB = r'''#!/bin/bash
+PID="$1"; NEW="$2"; PKG="$3"; RELAUNCH="$4"; LOG="$5"; ELEVA="$6"
+exec >>"$LOG" 2>&1
+echo "[$(date)] aggiornamento .deb: $NEW ($PKG)"
+for _ in $(seq 1 120); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
+if [ "$ELEVA" = "sudo" ]; then sudo -n "/usr/lib/$PKG/tk-aggiorna" "$NEW"; else pkexec "/usr/lib/$PKG/tk-aggiorna" "$NEW"; fi
+R=$?
+if [ "$R" = 0 ]; then echo "pacchetto installato: $(dpkg-query -W -f='${Version}' "$PKG" 2>/dev/null)"
+elif [ "$R" = 126 ] || [ "$R" = 127 ]; then echo "password non data: versione precedente mantenuta"
+else echo "installazione non riuscita ($R): versione precedente mantenuta"; fi
+rm -f "$NEW"
+if [ "$RELAUNCH" = "1" ]; then setsid "/usr/bin/$PKG" >/dev/null 2>&1 < /dev/null & fi
+echo "fine"
+'''
+
+
+def _applica_deb(deb, nuovo, cartella_script, log, rilancia):
+    prova = bool(os.environ.get("TK_AGGIORNAMENTI_PROVA")) and os.environ.get("TK_DEB_PROVA_SUDO") == "1"
+    if not prova and not shutil.which("pkexec"):
+        raise PermissionError("manca pkexec: installa il pacchetto «pkexec» oppure scarica il .deb nuovo dal sito")
+    if not os.path.isfile(os.path.join("/usr/lib", deb, "tk-aggiorna")):
+        raise PermissionError("installazione incompleta: scarica di nuovo il programma dal sito")
+    script = os.path.join(cartella_script, "applica-aggiornamento-deb.sh")
+    with open(script, "w", encoding="utf-8") as fh:
+        fh.write(SCRIPT_AGGIORNAMENTO_DEB)
+    subprocess.Popen(["/bin/bash", script, str(os.getpid()), nuovo, deb, "1" if rilancia else "0", log,
+                      "sudo" if prova else "pkexec"],
                      start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, env=system_env())

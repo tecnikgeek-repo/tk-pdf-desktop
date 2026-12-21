@@ -35,7 +35,7 @@ def _linux_avvio(app):
     app.setDesktopFileName(LINUX_DESKTOP_ID)  # Wayland: la barra delle applicazioni trova l'icona dal .desktop
     instrada_link(app)  # link, e-mail e cartelle con l'ambiente del sistema, non con quello del pacchetto
     if "--selftest" not in sys.argv:
-        # voce nel menu delle applicazioni e in «Apri con» (si corregge da sola se l'AppImage è stato spostato)
+        # voce nel menu delle applicazioni e in «Apri con» (con i tipi di file e le parole di ricerca)
         import threading
         from tkpdf.util import install_linux_menu
 

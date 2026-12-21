@@ -89,14 +89,15 @@ if (-not $SkipMac) {
         if (-not $dmg) { throw "Manca il dmg $arch" }
         $assets += @{ key = "mac-$arch"; file = $dmg.FullName }
     }
-    # Linux: la build mette l'AppImage nella release v<versione> del repo
+    # Linux: la build mette il .deb nella release v<versione> del repo
     if (-not $SenzaGitHub) {
-    gh release download "v$version" --repo $repo --dir $macDir --pattern '*.AppImage' --clobber
-    if ($LASTEXITCODE -ne 0) { throw "Download dell'AppImage dalla release v$version fallito" }
+    gh release download "v$version" --repo $repo --dir $macDir --pattern '*.deb' --clobber
+    if ($LASTEXITCODE -ne 0) { throw "Download del .deb dalla release v$version fallito" }
     }
-    $appImage = Join-Path $macDir "tk-pdf-$version-linux-x86_64.AppImage"
-    if (-not (Test-Path $appImage)) { throw "Manca l'AppImage Linux" }
-    $assets += @{ key = 'linux-x86_64'; file = (Resolve-Path $appImage).Path }
+    # Linux = pacchetto .deb (Ubuntu e Debian), voce «linux-deb-x86_64»; l'AppImage non si fa più
+    $deb = Join-Path $macDir "tk-pdf-$version-amd64.deb"
+    if (-not (Test-Path $deb)) { throw "Manca il .deb Linux" }
+    $assets += @{ key = 'linux-deb-x86_64'; file = (Resolve-Path $deb).Path }
 }
 
 # --- manifest
@@ -149,7 +150,7 @@ foreach ($a in $assets) {
 }
 Write-Host "   manifest e file online verificati"
 
-# --- cartella Dropbox: Windows (ZIP di installazione), Mac (dmg) e Linux (AppImage), solo l'ultima versione
+# --- cartella Dropbox: Windows (ZIP di installazione), Mac (dmg) e Linux (.deb), solo l'ultima versione
 New-Item -ItemType Directory -Force "$dropbox\Windows", "$dropbox\Mac", "$dropbox\Linux" | Out-Null
 if (Test-Path "$dropbox\installer") { Remove-Item "$dropbox\installer" -Recurse -Force }  # struttura vecchia
 Get-ChildItem "$dropbox\Windows" -File | Remove-Item -Force
