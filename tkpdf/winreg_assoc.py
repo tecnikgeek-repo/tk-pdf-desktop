@@ -145,7 +145,10 @@ def unregister():
     hk = winreg.HKEY_CURRENT_USER
     _delete_tree(winreg, hk, rf"Software\Classes\{PROG_ID}")
     _delete_tree(winreg, hk, r"Software\Classes\Applications\tk-pdf.exe")
-    _delete_tree(winreg, hk, STATE_KEY)
+    # nella stessa chiave stanno le impostazioni di tk-pdf (QSettings): si tolgono solo i due valori della
+    # registrazione, così chi disinstalla o passa al Microsoft Store ritrova impostazioni e firme
+    for valore in ("RegistrationSchema", "RegistrationCommand"):
+        _delete_value(winreg, STATE_KEY, valore)
     _delete_value(winreg, r"Software\Classes\.pdf\OpenWithProgids", PROG_ID)
     for name in (APP_NAME,) + OLD_APP_NAMES:
         _delete_value(winreg, r"Software\RegisteredApplications", name)

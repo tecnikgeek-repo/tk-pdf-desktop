@@ -29,6 +29,21 @@ class TkApplication(QApplication):
         return super().event(e)
 
 
+
+def passa_allo_store(win):
+    """Solo la versione per Windows scaricata dal sito (installata o portatile): propone la versione dello Store."""
+    from tkpdf.updater import install_kind
+    if sys.platform != "win32" or install_kind() != "windows":
+        return False
+    from tkpdf import tk_passa_store
+    from tkpdf.uninstall import installata, togli_in_silenzio
+    if not tk_passa_store.da_proporre(win.settings):
+        return False
+    tk_passa_store.proponi(win, win.settings, nome="tk-pdf", id_store="9NN83MWKJVG9", app_id="TkPdf",
+                           colore="#e11d48", disinstalla=togli_in_silenzio, portatile=not installata(),
+                           prima_di_uscire=win.maybe_save)
+    return True
+
 def _linux_avvio(app):
     from tkpdf.tk_linux_qt import instrada_link
     from tkpdf.util import LINUX_DESKTOP_ID
@@ -219,8 +234,10 @@ def main():
         # segnale giornaliero solo col consenso dato nel benvenuto: in sottofondo, senza rete non succede niente
         if getattr(app, "licenza", None) is not None:
             QTimer.singleShot(6000, app.licenza.avvia)
-        # controllo aggiornamenti in background (al massimo ogni 12 ore)
-        QTimer.singleShot(4000, win.updates.check)
+        # tk-pdf è nel Microsoft Store: la copia installata dal sito propone di passarci (poi si toglie da sola);
+        # senza passaggio da proporre, controllo aggiornamenti in background (al massimo ogni 12 ore)
+        if not passa_allo_store(win):
+            QTimer.singleShot(4000, win.updates.check)
         pro.invito(win)
 
     QTimer.singleShot(300, after_welcome)

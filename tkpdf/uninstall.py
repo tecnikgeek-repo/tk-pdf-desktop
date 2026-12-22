@@ -42,16 +42,9 @@ def kill_other_instances(root):
                            creationflags=0x08000000)
 
 
-def run():
+def _pulisci(root):
+    """Toglie programma, collegamenti, associazioni e voce di disinstallazione. Firme e impostazioni restano."""
     import winreg
-
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    if not any(os.path.exists(os.path.join(root, "python", n)) for n in ("tk-pdf.exe", "pythonw.exe")):
-        _msg("La disinstallazione è disponibile solo per la versione installata di tk-pdf.", MB_ICONINFO)
-        return 0
-    if _msg("Vuoi disinstallare tk-pdf?\n\nLe firme salvate e le impostazioni restano nel tuo profilo.",
-            MB_YESNO | MB_ICONQUESTION) != IDYES:
-        return 0
 
     kill_other_instances(root)
     try:
@@ -75,15 +68,47 @@ def run():
     except OSError:
         pass
 
-    _msg("tk-pdf è stato disinstallato.", MB_ICONINFO)
     # cancella solo i file di tk-pdf (mai la cartella intera con /s) dopo la chiusura di questo processo
     q = lambda p: f'"{p}"'
-    cmd = (f"ping 127.0.0.1 -n 4 >nul & rmdir /s /q {q(os.path.join(root, 'python'))}"
+    cmd = (f"ping 127.0.0.1 -n 6 >nul & rmdir /s /q {q(os.path.join(root, 'python'))}"
            f" & rmdir /s /q {q(os.path.join(root, 'tkpdf'))} & rmdir /s /q {q(os.path.join(root, 'assets'))}"
+           f" & rmdir /s /q {q(os.path.join(root, 'licenze'))}"
            f" & del /q {q(os.path.join(root, 'run.py'))} {q(os.path.join(root, 'tk-pdf.exe'))}"
            f" & rmdir {q(root)}")
-    subprocess.Popen(["cmd.exe", "/c", cmd], cwd=os.environ.get("TEMP", "C:\\"), creationflags=0x08000000 | 0x00000008,
-                     close_fds=True)
+    # riga di comando intera (non una lista): da una lista Python passerebbe le virgolette come \" e cmd non
+    # riconoscerebbe i percorsi; con /s cmd toglie solo le virgolette esterne
+    subprocess.Popen(f'cmd.exe /d /s /c "{cmd}"', cwd=os.environ.get("TEMP", "C:\\"),
+                     creationflags=0x08000000 | 0x00000008, close_fds=True)
+
+
+def togli_in_silenzio():
+    """Passaggio al Microsoft Store (tk_passa_store): come la disinstallazione, ma senza domande né avvisi."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if any(os.path.exists(os.path.join(root, "python", n)) for n in ("tk-pdf.exe", "pythonw.exe")):
+        _pulisci(root)
+
+
+def installata():
+    """True se tk-pdf è installato (voce in «App installate»), False per la copia portatile."""
+    import winreg
+    try:
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY))
+        return True
+    except OSError:
+        return False
+
+
+def run():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if not any(os.path.exists(os.path.join(root, "python", n)) for n in ("tk-pdf.exe", "pythonw.exe")):
+        _msg("La disinstallazione è disponibile solo per la versione installata di tk-pdf.", MB_ICONINFO)
+        return 0
+    if _msg("Vuoi disinstallare tk-pdf?\n\nLe firme salvate e le impostazioni restano nel tuo profilo.",
+            MB_YESNO | MB_ICONQUESTION) != IDYES:
+        return 0
+
+    _pulisci(root)
+    _msg("tk-pdf è stato disinstallato.", MB_ICONINFO)
     return 0
 
 
