@@ -72,7 +72,9 @@ def installa_con_winget(id_store):
     if not w:
         return False
     try:
-        r = subprocess.run([w, "install", "--id", id_store, "--source", "msstore", "--silent",
+        # --force: winget scambia la copia del sito (voce in «App installate» con lo stesso nome) per la versione
+        # dello Store e senza --force risponde «già installato» (uscita 43) senza installare niente
+        r = subprocess.run([w, "install", "--id", id_store, "--source", "msstore", "--silent", "--force",
                             "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"],
                            capture_output=True, timeout=900, creationflags=SENZA_FINESTRA)
         return r.returncode == 0
