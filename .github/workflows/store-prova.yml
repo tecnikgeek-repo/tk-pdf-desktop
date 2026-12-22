@@ -85,8 +85,8 @@ jobs:
           Add-AppxPackage $m[1].FullName
           $b = Prova dopo
           $no = @()
-          foreach ($k in 'da_store','certificati','firma_della_versione_zip','impostazione_della_versione_zip','scrive_dati','salva_pdf','ocr') { if ($a.$k -ne $true) { $no += "prima: $k" } }
-          foreach ($k in 'da_store','dati_conservati','salva_pdf','ocr') { if ($b.$k -ne $true) { $no += "dopo: $k" } }
+          foreach ($k in 'da_store','certificati','firma_della_versione_zip','impostazione_della_versione_zip','scrive_dati','salva_pdf','ocr','icona_desktop') { if ($a.$k -ne $true) { $no += "prima: $k" } }
+          foreach ($k in 'da_store','dati_conservati','salva_pdf','ocr','icona_desktop') { if ($b.$k -ne $true) { $no += "dopo: $k" } }
           foreach ($x in $a,$b) { if ("$($x.runtime)" -notmatch '^OK') { $no += "$($x.fase): runtime" } }
           Get-AppxPackage TecnikGeek.tk-pdf.Prova | Remove-AppxPackage
           if (-not (Test-Path "$env:APPDATA\tk-pdf\firme\prova-zip.png")) { $no += 'la disinstallazione ha toccato i dati della versione ZIP' }

@@ -28,6 +28,8 @@ from tkpdf.style import ACCENT_D
 from tkpdf.ricerca_ui import CercaFileDialog
 from tkpdf.scan import ScanDialog
 from tkpdf.store import da_store, id_app
+
+ICONA_STORE = ("tk-pdf", "tk-pdf - lettore ed editor PDF")
 from tkpdf.thumbs import ThumbPanel
 from tkpdf.tk_licenza_qt import dentro_lo_schermo, testata_compatta
 from tkpdf.updater_ui import UpdateManager
@@ -776,10 +778,20 @@ class MainWindow(QMainWindow):
             dati=[(T("I tuoi dati"), app_data_dir(), T("Firme salvate e impostazioni restano su questo computer."))],
             url_sorgente=pro.URL_SORGENTE, cartella_licenze=pro.cartella_licenze(),
             su_aggiornamenti=None if da_store() else lambda: self.updates.check(manual=True),
+            su_icona_desktop=self._icona_desktop if da_store() else None,
             caselle=[(font, T("Solo quando riscrivi un testo con un carattere che manca nel PDF. Google riceve "
                             "l'indirizzo IP e il nome del font; senza, si usa un font simile."))],
             altrove=(T("C'è anche per Android e iPhone"), "https://pietrodefilippis.it/app/"),
             parent=self).exec()
+
+    def _icona_desktop(self):
+        """Versione Store: rifà l'icona sul Desktop (il primo avvio la mette da solo)."""
+        from tkpdf import tk_icona_store
+        try:
+            tk_icona_store.crea(*ICONA_STORE)
+            QMessageBox.information(self, APP_TITLE, T("Icona creata sul Desktop."))
+        except OSError:
+            QMessageBox.warning(self, APP_TITLE, T("Non riesco a creare l'icona sul Desktop: riprova, oppure apri il programma dal menu Start."))
 
     def _recent(self):
         items = self.settings.value("recent", [], type=list) or []

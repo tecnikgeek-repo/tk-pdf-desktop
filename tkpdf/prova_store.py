@@ -60,6 +60,18 @@ def run(fase, cartella):
             return f"Salvato da Store {fase}" in d[0].get_text()
     prova("salva_pdf", salva)
 
+    def icona():
+        """Icona sul Desktop: l'identità c'è, il collegamento si crea (poi si cancella)."""
+        from tkpdf import tk_icona_store
+        if not tk_icona_store.id_app():
+            return False
+        percorso = tk_icona_store.crea("tk-pdf-prova", "prova")
+        ok = os.path.isfile(percorso)
+        if ok:
+            os.remove(percorso)
+        return ok
+    prova("icona_desktop", icona)
+
     def leggi():
         righe = ocr.recognize([QImage(os.path.join(cartella, "ocr.png"))])[0]
         esito["ocr_testo"] = " ".join(t for r in righe for t, _ in r)[:200]

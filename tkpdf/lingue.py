@@ -4012,6 +4012,20 @@ TESTI = {
         'Лицензии и исходный код',
         '许可证和源代码',
     ),
+    'Icona creata sul Desktop.': (
+        'Desktop icon created.',
+        'Icône créée sur le Bureau.',
+        'Icono creado en el escritorio.',
+        'Значок создан на рабочем столе.',
+        '已在桌面创建图标。',
+    ),
+    "Non riesco a creare l'icona sul Desktop: riprova, oppure apri il programma dal menu Start.": (
+        'Cannot create the desktop icon: try again, or open the program from the Start menu.',
+        "Impossible de créer l'icône sur le Bureau : réessayez, ou ouvrez le programme depuis le menu Démarrer.",
+        'No puedo crear el icono en el escritorio: inténtalo de nuevo o abre el programa desde el menú Inicio.',
+        'Не удаётся создать значок на рабочем столе: попробуйте ещё раз или откройте программу из меню «Пуск».',
+        '无法创建桌面图标：请重试，或从“开始”菜单打开程序。',
+    ),
     'Icona sul Desktop': (
         'Desktop icon',
         'Icône sur le Bureau',

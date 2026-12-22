@@ -232,6 +232,11 @@ def main():
         # controllo aggiornamenti in background (al massimo ogni 12 ore)
         QTimer.singleShot(4000, win.updates.check)
         pro.invito(win)
+        from tkpdf.store import da_store
+        if da_store():  # icona sul Desktop al primo avvio (una volta sola)
+            from tkpdf import tk_icona_store
+            from tkpdf.mainwindow import ICONA_STORE
+            QTimer.singleShot(3000, lambda: tk_icona_store.primo_avvio(*ICONA_STORE))
 
     QTimer.singleShot(300, after_welcome)
     sys.exit(app.exec())
