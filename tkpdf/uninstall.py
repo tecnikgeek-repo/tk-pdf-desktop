@@ -77,7 +77,8 @@ def _pulisci(root):
            f" & rmdir {q(root)}")
     # riga di comando intera (non una lista): da una lista Python passerebbe le virgolette come \" e cmd non
     # riconoscerebbe i percorsi; con /s cmd toglie solo le virgolette esterne
-    subprocess.Popen(f'cmd.exe /d /s /c "{cmd}"', cwd=os.environ.get("TEMP", "C:\\"),
+    # tutto l'output in nul: senza console cmd si ferma al primo messaggio (es. una sottocartella che manca)
+    subprocess.Popen(f'cmd.exe /d /s /c "({cmd}) >nul 2>&1"', cwd=os.environ.get("TEMP", "C:\\"),
                      creationflags=0x08000000 | 0x00000008, close_fds=True)
 
 
