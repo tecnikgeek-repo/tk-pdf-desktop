@@ -4,17 +4,26 @@ name: Build macOS
 # solo quando si pubblica una versione (deciso il 2026-10-11).
 on:
   workflow_dispatch:
+    inputs:
+      runner_arm:
+        description: 'Macchina per chip Apple (se macos-15 non ha posti liberi: macos-26)'
+        default: macos-15
+      solo:
+        description: 'Quale Mac compilare'
+        type: choice
+        options: [tutti, arm64, x86_64]
+        default: tutti
 
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
+        include: >-
+          ${{ fromJSON(inputs.solo == 'arm64'
+          && format('[{{"runner":"{0}","arch":"arm64"}}]', inputs.runner_arm)
+          || inputs.solo == 'x86_64' && '[{"runner":"macos-15-intel","arch":"x86_64"}]'
+          || format('[{{"runner":"{0}","arch":"arm64"}},{{"runner":"macos-15-intel","arch":"x86_64"}}]', inputs.runner_arm)) }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4

@@ -14,7 +14,7 @@ $PY -m venv .venv-mac
 # shellcheck disable=SC1091
 source .venv-mac/bin/activate
 python -m pip install --quiet --upgrade pip
-python -m pip install --quiet "pyside6-essentials==6.11.*" "pymupdf==1.28.*" certifi pyinstaller \
+python -m pip install --quiet "pyside6-essentials==6.9.3" "pymupdf==1.28.*" certifi pyinstaller \
     pyobjc-core pyobjc-framework-Vision
 
 echo "== icona"
@@ -42,6 +42,8 @@ with open(sys.argv[1], "a", encoding="utf-8") as f:
     for n in ("pyside6_essentials", "shiboken6", "pymupdf", "certifi", "pyobjc-core", "pyobjc-framework-Vision"):
         f.write("%s %s\n" % (n, m.version(n)))
 EOF
+# Qt 6.9 e non più nuovo: è l'ultimo che va su macOS 12 (dal 6.10 serve macOS 13)
+python mac/controlla_macos_minimo.py "$APP"
 codesign --force --deep --sign - "$APP"
 
 echo "== selftest"
